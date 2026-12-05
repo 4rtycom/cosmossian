@@ -49,7 +49,7 @@ function targetOf(){const s=selected;if(!s)return null;
   if((s.type==='star'||s.type==='cat')&&inSystem()){const sp=skyPick.find(o=>o.userData.pick.key===s.key);if(sp)return{pos:sp.getWorldPosition(new V3()),R:0.001,name:s.key,dly:sp.userData.dly};}
   if((s.type==='star'||s.type==='cat')&&inSystem()){const q=navStars().find(o=>o.n===s.key),hm=navHome();if(q&&q!==hm){const d=new V3(q.x-hm.x,0,q.y-hm.y),ly=d.length();const c0=q.n==='Sun'?null:(STARS.find(z=>z[0]===q.n)?catDir(STARS.find(z=>z[0]===q.n)[1]*15,STARS.find(z=>z[0]===q.n)[2]):CAT[q.n]&&CAT[q.n].dir);
       const full=c0?c0.clone().multiplyScalar(q.ly):new V3();const hd=hm.n==='Sun'?new V3():(STARS.find(z=>z[0]===hm.n)?catDir(STARS.find(z=>z[0]===hm.n)[1]*15,STARS.find(z=>z[0]===hm.n)[2]).multiplyScalar(hm.ly):CAT[hm.n]?CAT[hm.n].dir.clone().multiplyScalar(hm.ly):new V3());
-      const rel=full.sub(hd),dl=Math.max(rel.length(),1e-6);return{pos:camera.position.clone().addScaledVector(rel.normalize(),5e6),R:0.001,name:s.key,dly:dl};}}
+      const rel=full.sub(hd),dl=Math.max(rel.length(),1e-6);return{pos:camera.position.clone().addScaledVector(rel.normalize().applyQuaternion(SKYQ),5e6),R:0.001,name:s.key,dly:dl};}}
   if(s.type==='star'&&tier==='neighborhood')return{pos:STAR_OBJ[s.key].position.clone(),R:0.6,name:s.key};
   if(s.type==='cat'&&tier==='neighborhood'&&CAT[s.key].pos)return{pos:CAT[s.key].pos.clone(),R:0.5,name:s.key};
   if(s.type==='mwo'&&inMW())return{pos:GAL.objs[s.key].sp.position.clone(),R:2,name:GAL.objs[s.key].o[1]};

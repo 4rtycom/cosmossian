@@ -119,7 +119,7 @@ function updateRealSky(ad,day){if(!SKY.ready)return;const on=tier==='solar'||tie
   SKY.cons.forEach((c,i)=>{if(c.L&&c.L.el)c.L.el.classList.toggle('sel',i===ci);});}
 // a click on empty sky picks the nearest catalogued star or deep-sky object
 function skyPickAt(x,y){if(!SKY.on||CK.on)return false;const sc=realSky.scale.x,v=new V3();let best=null,bd=14;
-  const test=(px,py,pz,pk,w)=>{v.set(px*sc,py*sc,pz*sc).add(realSky.position).project(camera);if(v.z>1)return;const d=Math.hypot((v.x+1)/2*innerWidth-x,(1-v.y)/2*innerHeight-y)+w;if(d<bd){bd=d;best=pk;}};
+  const test=(px,py,pz,pk,w)=>{v.set(px*sc,py*sc,pz*sc).applyQuaternion(realSky.quaternion).add(realSky.position).project(camera);if(v.z>1)return;const d=Math.hypot((v.x+1)/2*innerWidth-x,(1-v.y)/2*innerHeight-y)+w;if(d<bd){bd=d;best=pk;}};
   const P=SKY.pts.geometry.attributes.position.array;Object.keys(SKY.st.info).forEach(k=>{const i=+k;test(P[i*3],P[i*3+1],P[i*3+2],{type:'hyg',key:i},SKY.st.mag[i]/100*0.6);});
   if(SKY.dpts.visible)SKY.dso.forEach((o,i)=>test(o.d.x,o.d.y,o.d.z,{type:'dso',key:i},2));
   if(best){select(best);return true;}return false;}

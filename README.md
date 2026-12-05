@@ -15,6 +15,7 @@ cosmossian/
   app/data/             # built-in data snapshots written into the page
   tools/build.mjs       # builds public/index.html from app/
   tools/shots.mjs       # saves a fixed set of pictures, to compare two versions
+  tools/check-sky.mjs   # measures the drawn sky against real values
   public/index.html     # built file, not in git
   public/logo.png
   public/data/          # stars, constellations, deep-sky objects
@@ -142,6 +143,16 @@ A daily `craft` job asks JPL Horizons for the heliocentric ecliptic position of 
 
 A one-time `gaia` job (on the 3-hourly run; it skips once the file exists) queries the ESA Gaia archive for every Gaia DR3 star from G = 7.0 to 9.0, fainter than the HYG stars the sky already has, in 0.1-mag slices. It packs them brightest first at 8 bytes a star (position, G, BP−RP colour, parallax) into KV (`bin:gaia`, ~1.2 MB), and `GET /api/gaia.bin` serves the file. A few seconds after the sky is first shown, the page loads it when idle, converts G and BP−RP to the V magnitude and B−V colour the sky shader uses, and places the stars at their parallax distances, so the sky shifts correctly when you visit another star system. Phones load only the stars to G = 8.3. To rebuild, delete `bin:gaia` in KV. Data: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO).
 
+## Positions, axes and eclipses
+
+Planet positions, the Moon and Jupiter's four large moons come from the Astronomy Engine library (`public/lib/astronomy/astronomy.browser.min.js`, MIT). `helio()` in `app/js/14-ephemeris.js` asks it for the planets and falls back to the Keplerian elements if the library did not load. `moonTrue()` gives the Moon and Jupiter's moons; they follow the truth while the clock runs slowly enough (as Earth's rotation does) and run free at their periods when time is sped up. Positions are geometric: light's travel time is left out, except for the Sun as seen from Earth.
+
+The scene's ground plane is the ecliptic. Catalogue directions are equatorial, and `SKYQ` (`app/js/11-neighborhood.js`) tilts them by 23.44° into the scene; the star sphere (`realSky`) and the nearby-star sprites carry that rotation. The Sun and the planets take their poles from the IAU values in `PLANETS` (`pole`), and `earthFrame()` turns Earth's own frame to the equator of the date.
+
+Eclipses (`updateEclipses()`, and `cl_sunC` in `app/js/03-glsl.js`): each body that can be eclipsed is told where the Sun and the bodies in front of it are, at true distances with its own radius as 1, and the surface, cloud and atmosphere shaders work out how much of the Sun's disc is covered at each point. This covers the Moon's shadow on Earth, Earth's shadow on the Moon, and Jupiter with its four large moons.
+
+`node tools/check-sky.mjs` measures the drawn scene against the library and published values: Polaris, planet directions, the Moon, Saturn's rings, Jupiter's moons, the track of the 2 August 2027 solar eclipse and a total lunar eclipse.
+
 ## Sky exposure, Milky Way and deep-sky light
 
 The sky in a star system is drawn in real brightness ratios under one exposure value (`U_SKYE` in `app/js/20-real-sky.js`). The **Sky** button cycles three modes, remembered on the device (`cl-skyx`): Naked eye (stars to about magnitude 6.5, faint light without colour), Camera (5 times more light) and Long exposure (20 times). The **Zoom** button narrows the field of view from 50° to 16° and 5° and turns the view to the selected star, constellation or deep-sky object.
@@ -229,4 +240,5 @@ The Worker reads two secrets: `REFRESH_KEY` and `TURNSTILE_SECRET`. Keep it in `
 - ESA Gaia DR3: This work has made use of data from the European Space Agency (ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC).
 - JPL Horizons (spacecraft), NOAA SWPC (aurora, Kp, flares), NASA GIBS (daily Earth imagery), NASA 3D Resources (ISS model).
 - JPL Small-Body Database (NASA/JPL-Caltech).
+- Astronomy Engine by Don Cross (MIT): planet, Moon and Jupiter-moon positions. https://github.com/cosinekitty/astronomy
 - Milky Way map: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.

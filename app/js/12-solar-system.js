@@ -8,11 +8,11 @@ const distMap=(x,y,z,out)=>{const r=Math.hypot(x,y,z)||1e-9,s=9*Math.pow(r,0.6)/
 const dispR=Rkm=>0.35*Math.pow(Rkm/6371,0.45);
 
 const PLANETS=[
- {key:'mercury',name:'Mercury',cls:'Terrestrial planet',Rkm:2439.7,P:87.969,tilt:0.03,rotH:1407.6,color:'#b8b0a8',
+ {key:'mercury',pole:[281.0103,61.4155],name:'Mercury',cls:'Terrestrial planet',Rkm:2439.7,P:87.969,tilt:0.03,rotH:1407.6,color:'#b8b0a8',
   el:[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593],rt:[0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081],
   sh:{type:1,A:[.46,.44,.42],B:[.30,.29,.28],C:[.64,.62,.59],P1:[1,.35,0,0],P2:[0,.8,.5,0],bump:.022,seed:1.3},
   desc:'Smallest planet and closest to the Sun. Almost no atmosphere, so its surface swings from −180 °C to 430 °C.'},
- {key:'venus',name:'Venus',cls:'Terrestrial planet',Rkm:6051.8,P:224.701,tilt:177.4,rotH:-5832.5,color:'#e8c98a',
+ {key:'venus',pole:[272.76,67.16],name:'Venus',cls:'Terrestrial planet',Rkm:6051.8,P:224.701,tilt:177.4,rotH:-5832.5,color:'#e8c98a',
   el:[0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255],rt:[0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418],
   sh:{type:2,A:[.88,.76,.54],B:[.78,.62,.40],C:[.96,.89,.72],D:[.70,.55,.36],P1:[6,1.6,.004,.6],rim:[.9,.7,.4],seed:2.1},atmo:[[1,.82,.5],.03,1.1],
   desc:'A thick CO₂ atmosphere traps heat at 465 °C on the surface. It rotates backwards, more slowly than it orbits.'},
@@ -20,23 +20,23 @@ const PLANETS=[
   el:[1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0],rt:[0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0],
   sh:{type:0,rim:[.35,.6,1],bump:.03,seed:4.7,atm:.2,csh:1,cc:.6},atmo:[[.32,.58,1],.012,1.5],clouds:[[.6,.8],[.68,.45]],
   desc:'The only known world with liquid surface oceans and life. City lights glow on the night side.'},
- {key:'mars',name:'Mars',cls:'Terrestrial planet',Rkm:3389.5,P:686.980,tilt:25.19,rotH:24.623,color:'#d0623b',
+ {key:'mars',pole:[317.681,52.887],name:'Mars',cls:'Terrestrial planet',Rkm:3389.5,P:686.980,tilt:25.19,rotH:24.623,color:'#d0623b',
   el:[1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891],rt:[0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343],
   sh:{type:1,A:[.70,.37,.21],B:[.38,.19,.12],C:[.84,.54,.33],D:[.3,.15,.1],P1:[.6,.7,0,1],P2:[1,0,.9,0],rim:[.45,.28,.2],bump:.03,seed:3.3,atm:.04},atmo:[[.95,.6,.45],.008,.55],
   desc:'Cold desert world with polar ice caps, the volcano Olympus Mons and the canyon Valles Marineris.'},
- {key:'jupiter',name:'Jupiter',cls:'Gas giant',Rkm:69911,P:4332.59,tilt:3.13,rotH:9.925,color:'#d9b48a',
+ {key:'jupiter',pole:[268.057,64.495],name:'Jupiter',cls:'Gas giant',Rkm:69911,P:4332.59,tilt:3.13,rotH:9.925,color:'#d9b48a',
   el:[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909],rt:[-0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106],
   sh:{type:2,A:[.86,.79,.67],B:[.64,.45,.31],C:[.96,.93,.87],D:[.52,.33,.23],P1:[26,1,.01,1],storm:[0,-.38,.22,.09],stormCol:[.80,.36,.22],seed:5.9},atmo:[[.95,.82,.65],.01,.45],
   desc:'Largest planet, 318 times Earth\'s mass. The Great Red Spot is a storm wider than Earth.'},
- {key:'saturn',name:'Saturn',cls:'Gas giant',Rkm:58232,P:10759.22,tilt:26.73,rotH:10.656,color:'#e8d29a',
+ {key:'saturn',pole:[40.589,83.537],name:'Saturn',cls:'Gas giant',Rkm:58232,P:10759.22,tilt:26.73,rotH:10.656,color:'#e8d29a',
   el:[9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448],rt:[-0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794],
   sh:{type:2,A:[.89,.81,.63],B:[.76,.64,.44],C:[.95,.91,.79],D:[.7,.6,.45],P1:[22,.6,.008,.6],seed:6.6},atmo:[[.95,.88,.65],.01,.4],rings:true,
   desc:'Its rings span about 280,000 km yet are mostly only tens of metres thick.'},
- {key:'uranus',name:'Uranus',cls:'Ice giant',Rkm:25362,P:30688.5,tilt:97.77,rotH:-17.24,color:'#9fe3ea',
+ {key:'uranus',pole:[257.311,-15.175],name:'Uranus',cls:'Ice giant',Rkm:25362,P:30688.5,tilt:97.77,rotH:-17.24,color:'#9fe3ea',
   el:[19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503],rt:[-0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589],
   sh:{type:2,A:[.62,.86,.89],B:[.55,.79,.84],C:[.76,.93,.95],D:[.5,.75,.8],P1:[10,.3,.003,.25],seed:7.2},atmo:[[.6,.9,1],.01,.6],
   desc:'An ice giant tipped 98° on its side, so each pole gets 42 years of continuous daylight.'},
- {key:'neptune',name:'Neptune',cls:'Ice giant',Rkm:24622,P:60182,tilt:28.32,rotH:16.11,color:'#4a6ee0',
+ {key:'neptune',pole:[299.36,43.46],name:'Neptune',cls:'Ice giant',Rkm:24622,P:60182,tilt:28.32,rotH:16.11,color:'#4a6ee0',
   el:[30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574],rt:[0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.01262724],
   sh:{type:2,A:[.24,.40,.82],B:[.17,.29,.66],C:[.55,.70,.95],D:[.9,.95,1],P1:[12,.6,.012,.6],storm:[1.2,-.35,.18,.08],stormCol:[.10,.16,.42],seed:8.1},atmo:[[.35,.55,1],.01,.7],
   desc:'Home to the strongest winds measured in the Solar System, above 2,000 km/h.'}
@@ -63,8 +63,9 @@ function makeBody(o){
   o.sys=o.sys||'sol';o.tiltDeg=o.tilt||0;
   const pivot=new THREE.Group();(o.parentObj||solar).add(pivot);
   // Earth's axis leans away from the ecliptic x axis (the March equinox direction), so its seasons fall on the right dates and
-  // its equatorial frame matches the one satellite orbits are given in. Other bodies keep a generic lean.
-  const tilt=new THREE.Group();if(o.key==='earth')tilt.rotation.x=-(o.tilt||0)*DEG;else tilt.rotation.z=(o.tilt||0)*DEG;pivot.add(tilt);
+  // its equatorial frame matches the one satellite orbits are given in. The Sun and the other planets point their north pole where the
+  // IAU gives it (o.pole: right ascension and declination, J2000), so Saturn's rings open to Earth as they really do. Others keep a generic lean.
+  const tilt=new THREE.Group();if(o.key==='earth')tilt.rotation.x=-(o.tilt||0)*DEG;else if(o.pole)tilt.quaternion.setFromUnitVectors(new V3(0,1,0),catDir(o.pole[0],o.pole[1]).applyQuaternion(SKYQ));else tilt.rotation.z=(o.tilt||0)*DEG;pivot.add(tilt);
   const mesh=new THREE.Mesh(o.geo||SPHERE_HI,planetMaterial(o.sh));mesh.scale.setScalar(o.R);tilt.add(mesh);
   const body=Object.assign(o,{pivot,tilt,mesh,spin:Math.random()*TAU,extras:[]});
   shaderMeshes.push({mesh,body});
@@ -79,7 +80,7 @@ function makeBody(o){
   bodies[o.key]=body;return body;
 }
 // Sun
-const SUN=makeBody({key:'sun',name:'Sun',kind:'star',cls:'G2V main-sequence star',Rkm:695700,R:2.2,tilt:7.25,rotH:609.1,color:'#fff1d8',sh:{type:3,A:[1,1,1]},
+const SUN=makeBody({key:'sun',pole:[286.13,63.87],name:'Sun',kind:'star',cls:'G2V main-sequence star',Rkm:695700,R:2.2,tilt:7.25,rotH:609.1,color:'#fff1d8',sh:{type:3,A:[1,1,1]},
   desc:'Holds 99.86% of the Solar System\'s mass. Surface granules are convection cells about 1,000 km across.'});
 const corona1=new THREE.Sprite(spriteMat(TEX_CORONA,'#ffffff',1));corona1.scale.set(2.2*6,2.2*6,1);solar.add(corona1);
 const corona2=new THREE.Sprite(spriteMat(TEX_CORONA,'#fff0dc',.2));corona2.scale.set(2.2*11,2.2*11,1);solar.add(corona2);
@@ -102,7 +103,7 @@ MOONS.forEach(m=>{
   const par=bodies[m[1]];
   const R=par.R*Math.max(m[2]/par.Rkm,0.06);
   const b=makeBody({key:m[0].toLowerCase(),name:m[0],kind:'moon',cls:'Moon of '+par.name,Rkm:m[2],aKm:m[3],P:m[4],R,dist:par.R*m[5],geo:SPHERE_MD,sh:m[6],desc:m[7],parent:par,
-    parentObj:m[8]?par.pivot:par.tilt,atmo:m[9],color:'#c9d4e6',angle:Math.random()*TAU});
+    parentObj:m[8]?par.pivot:par.tilt,atmo:m[9],color:'#c9d4e6',angle:Math.random()*TAU,lat:0,dirSign:!m[8]&&par.rotH<0?-1:1});
   par.moons=par.moons||[];par.moons.push(b);moonList.push(b);
   // moon labels appear once you are near their planet, so they never bury the planet's own label from afar
   b.label=addLabel(m[0],b.pivot,'moon',()=>(tier==='solar'||(tier==='surface'&&active==='sol'&&C.focus!==b))&&nearParent(par,TS?900:40));

@@ -17,6 +17,23 @@ void main(){vObj=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(posi
 const FRAG_HEAD=`
 varying vec3 vObj;
 #include <logdepthbuf_pars_fragment>
+
+// Eclipses. uSunT is the Sun (xyz: position, w: radius) and uOcc the bodies that can stand in front of it, all as seen from this body's
+// centre, in this body's own frame, with this body's radius as 1. At a point p on the surface the Sun and each body are discs on the sky;
+// the part of the Sun's disc that is covered is the light that is lost. This gives the dark core and the wide half-shadow of a real eclipse
+// without any special cases. uOccTint is the dim red light Earth's air bends into its shadow (the Moon's copper colour in a lunar eclipse).
+uniform vec4 uOcc[4];uniform vec4 uSunT;uniform float uOccN;uniform vec3 uOccTint;
+vec3 cl_sunC(vec3 p){
+ if(uOccN<0.5)return vec3(1.);
+ float f=1.;vec3 vs=uSunT.xyz-p;float ds=length(vs);vec3 us=vs/ds;float as=asin(clamp(uSunT.w/ds,0.,1.));
+ for(int i=0;i<4;i++){if(float(i)>=uOccN)break;
+  vec3 vm=uOcc[i].xyz-p;float dm=length(vm);vec3 um=vm/dm;if(dot(um,us)<=0.)continue;
+  float am=asin(clamp(uOcc[i].w/dm,0.,1.));float d=atan(length(cross(um,us)),dot(um,us));float cov;
+  if(d>=as+am)cov=0.;else if(d<=abs(am-as))cov=am>=as?1.:(am*am)/(as*as);
+  else{float a2=as*as,b2=am*am;float x=(d*d+a2-b2)/(2.*d*as),y=(d*d+b2-a2)/(2.*d*am);
+   cov=(a2*acos(clamp(x,-1.,1.))+b2*acos(clamp(y,-1.,1.))-0.5*sqrt(max((-d+as+am)*(d+as-am)*(d-as+am)*(d+as+am),0.)))/(3.14159265*a2);}
+  f*=1.-clamp(cov,0.,1.);}
+ return vec3(f)+uOccTint*(1.-f);}
 `+NOISE;
 
 const EQUV=`
@@ -254,10 +271,11 @@ void main(){
  vec3 Hh=normalize(L+V);
  float fr=0.02+0.98*pow(1.-max(dot(N,V),0.),5.);
  float sp=(pow(max(dot(N,Hh),0.),260.)*1.15+pow(max(dot(N,Hh),0.),28.)*0.10)*spec*geo*(1.-cshadow);
- vec3 lit=col*(diff*1.05+0.012)+vec3(1.0,0.95,0.85)*sp+uRim*fr*spec*0.35*smoothstep(-0.2,0.4,gL)+emit;
- if(uAtm>0.){float mu2=max(dot(p,V),0.02);float tau=uAtm*min(length(uCamObj-vObj)/0.06,1./(mu2+0.1));vec3 ext=exp(-tau*vec3(0.5,0.75,1.1));lit=lit*ext+uRim*(1.-ext)*1.1*smoothstep(-0.25,0.35,gL);}
+ vec3 ec=cl_sunC(p);float ecl=(ec.r+ec.g+ec.b)/3.;
+ vec3 lit=col*(diff*1.05*ec+0.012)+vec3(1.0,0.95,0.85)*sp*ecl+uRim*fr*spec*0.35*smoothstep(-0.2,0.4,gL)*ecl+emit;
+ if(uAtm>0.){float mu2=max(dot(p,V),0.02);float tau=uAtm*min(length(uCamObj-vObj)/0.06,1./(mu2+0.1));vec3 ext=exp(-tau*vec3(0.5,0.75,1.1));lit=lit*ext+uRim*(1.-ext)*1.1*smoothstep(-0.25,0.35,gL)*ecl;}
  float fres=pow(1.0-max(dot(p,V),0.),4.);
- lit+=uRim*fres*smoothstep(-0.25,0.5,gL)*0.8;
+ lit+=uRim*fres*smoothstep(-0.25,0.5,gL)*0.8*ecl;
  lit=mix(lit,lit*vec3(1.1,0.72,0.5),smoothstep(0.25,0.0,gL)*geo*step(0.01,length(uRim))*0.5);
  gl_FragColor=vec4(lit,1.0);
  #endif
@@ -352,6 +370,7 @@ void main(){
  c=mix(c,c*vec3(1.0,0.68,0.48),smoothstep(0.3,0.0,ndl)*lit);
  float cr=length(uCamObj);if(cr<1.0)c*=0.5+0.2*lit;
  a*=smoothstep(0.0002,0.0012,abs(cr-1.0));
+ {vec3 ec=cl_sunC(p);c*=(ec.r+ec.g+ec.b)/3.;}
  c+=vec3(0.78,0.85,1.)*bolt*2.5;
  gl_FragColor=vec4(c,max(a*(0.2+0.8*lit),bolt*0.9));
 }`;
@@ -366,7 +385,7 @@ void main(){
  vec3 L=normalize(uSunObj);
  float s=dot(normalize(cl),L);
  float lit=smoothstep(-0.35,0.45,s);
- vec3 col=uColor*g*lit*uStrength;
+ vec3 ec=cl_sunC(normalize(cl));vec3 col=uColor*g*lit*uStrength*(ec.r+ec.g+ec.b)/3.;
  col=mix(col,col*vec3(1.7,0.7,0.35),smoothstep(0.3,-0.1,s)*lit);
  gl_FragColor=vec4(col,1.0);
 }`;
@@ -414,9 +433,10 @@ vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.;if(r2>1.)discard;gl_FragColor=vec4
 }
 function extOpts(m){m.extensions={derivatives:true,fragDepth:true};return m;}
 const C3=a=>new V3(a[0],a[1],a[2]);
+const eclU=()=>({uOcc:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uSunT:{value:new THREE.Vector4(1,0,0,0)},uOccN:{value:0},uOccTint:{value:new V3()}});
 function planetMaterial(s){
   return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:PLANET_FRAG,defines:{PTYPE:s.type|0},uniforms:{
-    uType:{value:s.type},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3(0,0,5)},
+    uType:{value:s.type},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3(0,0,5)},...eclU(),
     uColA:{value:C3(s.A||[.5,.5,.5])},uColB:{value:C3(s.B||[.3,.3,.3])},uColC:{value:C3(s.C||[.7,.7,.7])},uColD:{value:C3(s.D||[.2,.2,.2])},
     uRim:{value:C3(s.rim||[0,0,0])},uStormCol:{value:C3(s.stormCol||[0,0,0])},
     uP1:{value:new THREE.Vector4(...(s.P1||[0,0,0,0]))},uP2:{value:new THREE.Vector4(...(s.P2||[0,0,0,0]))},uStorm:{value:new THREE.Vector4(...(s.storm||[0,0,0,0]))},
@@ -424,12 +444,12 @@ function planetMaterial(s){
 }
 function cloudMaterial(seed,cover,op){
   return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{
-    uMapC:{value:null},uReal:{value:0},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uOct:{value:6},uTime:{value:0},uSeed:{value:seed},uCover:{value:cover},uOpacity:{value:op}}}));
+    ...eclU(),uMapC:{value:null},uReal:{value:0},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uOct:{value:6},uTime:{value:0},uSeed:{value:seed},uCover:{value:cover},uOpacity:{value:op}}}));
 }
 function atmoMaterial(color,H,strength){
   const shell=1+H*4;
   return [extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:ATMO_FRAG,transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,uniforms:{
-    uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uColor:{value:C3(color)},uShell:{value:shell},uH:{value:H},uStrength:{value:strength}}})),shell];
+    ...eclU(),uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uColor:{value:C3(color)},uShell:{value:shell},uH:{value:H},uStrength:{value:strength}}})),shell];
 }
 
 await yieldUI();

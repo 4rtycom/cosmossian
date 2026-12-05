@@ -1,5 +1,7 @@
 Loaded only when the ISS is selected.
 
+astronomy/astronomy.browser.min.js: Astronomy Engine 2.1.19 by Don Cross, MIT License. https://github.com/cosinekitty/astronomy
+
 three/three.bundle.js: three.js r187 with its GLTFLoader and DRACOLoader, built by tools/build-three.mjs. MIT License,
 Copyright © 2010-2026 three.js authors. https://github.com/mrdoob/three.js
 three/post/: the glow pass and its helpers from three.js r128 (examples/js/postprocessing), same licence.

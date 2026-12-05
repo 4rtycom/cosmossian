@@ -6,7 +6,7 @@
    Stars are placed in 3D, so from another star's system the sky and the constellations really are distorted. */
 const SKY={ready:false,on:false,R:4200,host:null,st:null,cons:null,dso:null,hipIx:{},conName:{}};
 const U_SKYE={value:1},U_SKYSAT={value:0.3}; // sky exposure (1 = the dark-adapted eye) and colour saturation (the eye sees faint light without colour)
-const realSky=new THREE.Group();realSky.visible=false;scene.add(realSky);
+const realSky=new THREE.Group();realSky.quaternion.copy(SKYQ);realSky.visible=false;scene.add(realSky);
 const MESSIER={'M 1':'Crab Nebula','M 8':'Lagoon Nebula','M 11':'Wild Duck Cluster','M 13':'Great Hercules Cluster','M 16':'Eagle Nebula','M 17':'Omega Nebula','M 20':'Trifid Nebula','M 27':'Dumbbell Nebula','M 31':'Andromeda Galaxy','M 33':'Triangulum Galaxy','M 42':'Orion Nebula','M 44':'Beehive Cluster','M 45':'Pleiades','M 51':'Whirlpool Galaxy','M 57':'Ring Nebula','M 63':'Sunflower Galaxy','M 64':'Black Eye Galaxy','M 81':'Bode’s Galaxy','M 82':'Cigar Galaxy','M 83':'Southern Pinwheel','M 87':'Virgo A','M 97':'Owl Nebula','M 101':'Pinwheel Galaxy','M 104':'Sombrero Galaxy'};
 const DSO_T={OC:'Open star cluster',GC:'Globular star cluster',Gxy:'Galaxy',Neb:'Nebula',PN:'Planetary nebula','OC+Neb':'Star cluster with nebula',SNR:'Supernova remnant',GxyCld:'Star cloud in a galaxy',DN:'Dark nebula',Ast:'Star pattern','*':'Star','**':'Double star',NF:'Not found'};
 const DSO_C={OC:[.75,.9,1],GC:[1,.9,.65],Gxy:[1,.78,.62],Neb:[1,.55,.7],PN:[.5,1,.85],'OC+Neb':[1,.6,.8],SNR:[1,.5,.9]};

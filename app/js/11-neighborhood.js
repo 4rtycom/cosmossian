@@ -82,6 +82,16 @@ const CAT={};const CATX={};const catList=[];const HZLIST=[];
 const METH={T:'transit',R:'radial velocity',M:'microlensing',I:'direct imaging',P:'timing variations',A:'astrometry','':'other means'};
 const teffLetter=t=>!t?'':t>30000?'O':t>10000?'B':t>7500?'A':t>6000?'F':t>5200?'G':t>3700?'K':'M';
 const catDir=(raDeg,dec)=>{const ra=raDeg*DEG,de=dec*DEG;return new V3(Math.cos(de)*Math.cos(ra),Math.sin(de),-Math.cos(de)*Math.sin(ra));};
+// The scene's ground plane is the ecliptic (the plane of Earth's orbit) and its x axis points to the March equinox. Star catalogues use
+// the equator instead, which is tilted 23.44 degrees to it about that same x axis. SKYQ turns a catalogue direction (catDir) into the scene.
+const OBLIQ=23.4392911*DEG,SKYQ=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),-OBLIQ);
+const eqjToScene=(x,y,z,out)=>out.set(x,z,-y).applyQuaternion(SKYQ); // a vector in the J2000 equatorial frame (x, y, z) as a scene vector
+// Positions from the Astronomy Engine library (VSOP87 for the planets, a lunar theory for the Moon, a moon theory for Jupiter):
+// good to about an arcminute, against several arcminutes for the simple orbital elements they replace. Without the library the elements are used.
+const AE=window.Astronomy||null,aeTime=jd=>AE.MakeTime(jd-2451545);
+const AE_BODY={mercury:'Mercury',venus:'Venus',earth:'Earth',mars:'Mars',jupiter:'Jupiter',saturn:'Saturn',uranus:'Uranus',neptune:'Neptune'};
+const COSE=Math.cos(OBLIQ),SINE=Math.sin(OBLIQ);
+const _mv=new V3(),_mq=new THREE.Quaternion();
 (()=>{const cur=STARS.map(x=>({d:catDir(x[1]*15,x[2]),ly:x[3]}));
   EXOCAT.forEach(x=>{
     const dir=catDir(x[1],x[2]);
@@ -121,7 +131,7 @@ function pickCat(n){const c=CAT[n];select({type:'cat',key:n});if(c.pos){C.gFixed
 
 await yieldUI();
 /* ---------- the night sky from inside a system: nearby star systems at their real directions ---------- */
-const skyStars=new THREE.Group();scene.add(skyStars);skyStars.visible=false;const skyPick=[],skyLabels=[];let skyFor=null;
+const skyStars=new THREE.Group();skyStars.quaternion.copy(SKYQ);scene.add(skyStars);skyStars.visible=false;const skyPick=[],skyLabels=[];let skyFor=null;
 function physLy(name){if(name==='Sun')return new V3();const st=STARS.find(x=>x[0]===name);if(st)return catDir(st[1]*15,st[2]).multiplyScalar(st[3]);const c=CAT[name];return c&&c.ly?c.dir.clone().multiplyScalar(c.ly):null;}
 function buildSky(name){if(skyFor===name)return;skyFor=name;
   while(skyStars.children.length){const o=skyStars.children[0];if(o.material)o.material.dispose();skyStars.remove(o);}skyPick.length=0;

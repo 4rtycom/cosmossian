@@ -5,7 +5,7 @@ const _w=new V3(),_wq=new THREE.Quaternion(),_v=new V3();
 function updateBodies(dt){
   U_COSMIC.value+=rate*dt;
   const dDays=TS?dt*ckTw(dt)/86400:rate*dt;simJD+=dDays;weather+=TS?Math.max(clamp(dDays,-3*dt,3*dt),0.35*dt):clamp(dDays,-3*dt,3*dt);
-  planetList.forEach(b=>{b.h=helio(b,simJD);distMap(b.h.x,b.h.y,b.h.z,b.pivot.position);});
+  planetList.forEach(b=>{b.h=helio(b,simJD);distMap(b.h.x,b.h.y,b.h.z,b.pivot.position);});earthFrame(simJD,bodies.earth.tilt.quaternion);
   const spinCap=TAU*0.18*dt;
   // ground lock: below 0.75 R the camera rides the surface; spin is slowed so a local day lasts at least ~90 s
   if(C.focus&&C.focus.kind!=='star'&&tier==='surface'){const want=C.alt<C.focus.R*0.75;if(want!==C.ground){scene.updateMatrixWorld();centerOf(_c);C.ground=want;frameQ(_fq);
@@ -15,9 +15,11 @@ function updateBodies(dt){
   exoBodies.forEach(m=>{const oc=tier==='surface'&&C.focus===m?(C.ground?0.02:0.08):1.0;m.angle+=clamp(TAU*dDays/m.P,-oc*dt,oc*dt);m.pivot.position.set(Math.cos(m.angle)*m.dist,0,-Math.sin(m.angle)*m.dist);});
   const fb=tier==='surface'&&C.focus?C.focus:null;
   [SUN,...planetList,...(exoStar?[exoStar,...exoBodies,...exoComps]:[])].forEach(b=>{const mine=fb&&(fb===b||fb.parent===b);const cap=mine?(C.ground?TAU*0.004*dt:TAU*0.03*dt):spinCap;const step=TAU*dDays*24/b.rotH;if(b.key==='earth'&&Math.abs(step)<=cap){const d=((ISSORB.gmst(simJD)-b.spin+Math.PI)%TAU+TAU)%TAU-Math.PI;b.spin+=clamp(d,-cap,cap);}else b.spin+=clamp(step,-cap,cap);b.mesh.rotation.y=b.spin;b.extras.forEach(x=>x.rotation.y=b.spin);});
-  moonList.forEach(m=>{const mc=fb===m?(C.ground?0.025:0.19):1.2;m.angle+=clamp(TAU*dDays/m.P,-mc*dt,mc*dt);m.pivot.position.set(Math.cos(m.angle)*m.dist,0,-Math.sin(m.angle)*m.dist);m.spin=m.angle+Math.PI/2;m.mesh.rotation.y=m.spin;});
+  moonList.forEach(m=>{const mc=fb===m?(C.ground?0.025:0.19):1.2,step=TAU*dDays/m.P*m.dirSign,tr=Math.abs(step)<=mc*dt?moonTrue(m,simJD):null;
+    if(tr){const d=((tr.a-m.angle+Math.PI)%TAU+TAU)%TAU-Math.PI;m.angle+=clamp(d,-mc*dt,mc*dt);m.lat+=clamp(tr.lat-m.lat,-0.2*dt,0.2*dt);m.trueAU=tr.au;}else m.angle+=clamp(step,-mc*dt,mc*dt);
+    const cl=Math.cos(m.lat);m.pivot.position.set(Math.cos(m.angle)*cl*m.dist,Math.sin(m.lat)*m.dist,-Math.sin(m.angle)*cl*m.dist);m.spin=m.angle+Math.PI/2;m.mesh.rotation.y=m.spin;});
   if(TS||Math.abs(dDays)<=60*dt/86400)issJD=simJD;else issJD+=Math.sign(dDays)*60*dt/86400; // at most 60x real time, so the station stays readable
-  ISS.update(issJD,dDays,dt);CRAFT.update(simJD);
+  ISS.update(issJD,dDays,dt);CRAFT.update(simJD);updateEclipses(simJD);
 }
 const _sunW=new V3();const body0=()=>active==='sol'?SUN:exoStar;
 function updateUniforms(){
@@ -28,6 +30,8 @@ function updateUniforms(){
     const u=mesh.material.uniforms;
     mesh.getWorldPosition(_w);mesh.getWorldQuaternion(_wq);_wq.invert();
     if(u.uSunObj)u.uSunObj.value.copy(_sunW).sub(_w).applyQuaternion(_wq);
+    if(u.uOccN){const e=body.ecl;if(e&&e.n){u.uOccN.value=e.n;u.uOccTint.value.copy(e.tint);_v.set(e.sun.x,e.sun.y,e.sun.z).applyQuaternion(_wq);u.uSunT.value.set(_v.x,_v.y,_v.z,e.sun.w);
+      for(let i=0;i<e.n;i++){const o=e.occ[i];_v.set(o.x,o.y,o.z).applyQuaternion(_wq);u.uOcc.value[i].set(_v.x,_v.y,_v.z,o.w);}}else u.uOccN.value=0;}
     u.uCamObj.value.copy(camera.position);mesh.worldToLocal(u.uCamObj.value);
     if(u.uOct){body.pivot.getWorldPosition(_v);const Rw=bR(body);const altR=Math.max((camera.position.distanceTo(_v)-Rw)/Rw,1e-7);
       const foot=altR*0.93/H;u.uOct.value=clamp(Math.log2(1/(foot*2.5)),3,mo);}
@@ -134,7 +138,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment
