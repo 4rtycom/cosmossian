@@ -77,7 +77,7 @@ function frame(now){
    let adapt=0;if(CK.on&&TS){const a=(CK.sunIn||0)*clamp(0.95+0.35*Math.log10(Math.max(CK.sunI||0.01,0.01)),0,0.96),b=clamp((CK.shine||0)*0.9,0,0.9);adapt=1-(1-a)*(1-b);}
    CK.adapt=(CK.adapt||0)+(adapt-(CK.adapt||0))*0.06;const ad=CK.on&&TS?CK.adapt:0;
    updateRealSky(ad,day);
-   starfield.material.opacity=SKY.on?0:(tier==='universe'?0:tier==='galaxy'?.35:.9)*(1-day)*(1-ad);skyStars.visible=skyStars.visible&&day<0.5;
+   starfield.material.opacity=SKY.on?0:(tier==='universe'?0:tier==='galaxy'?.35:(tier==='neighborhood'&&MWSKY.hood&&MWSKY.hood.visible)?0:.9)*(1-day)*(1-ad);skyStars.visible=skyStars.visible&&day<0.5;
    if(skyStars.visible&&skyStars.userData.ad!==ad){skyStars.userData.ad=ad;skyStars.children.forEach(o=>{if(o.material)o.material.opacity=1-ad;});}}
   // visibility tweaks
   planetList.forEach(p=>{p.orbit.visible=orbitsOn&&!CK.on&&!(tier==='surface'&&(C.focus===p||C.focus.parent===p)&&C.alt<(C.focus.R*8));});
@@ -138,7 +138,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment

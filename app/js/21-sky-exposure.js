@@ -38,6 +38,9 @@ gl_FragColor=vec4(max(c*uFade+g*0.004,0.),1.);}`});
     m.extensions={fragDepth:true};
     // texture centre is right ascension 0 h, right ascension grows to the left: the sphere's own texture coordinates, mirrored
     MWSKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(SKY.R*1.004,64,32),m);MWSKY.mesh.frustumCulled=false;MWSKY.mesh.layers.set(1);MWSKY.mesh.renderOrder=-6;realSky.add(MWSKY.mesh);MWSKY.w=t.image.width||4096;MWSKY.state=2;
+    // the same map behind the nearby stars (the Interstellar view), in that view's own frame; its own stars are drawn in front
+    {const m2=m.clone();m2.uniforms.tM={value:t};m2.uniforms.uExp=U_SKYE;m2.uniforms.uSat=U_SKYSAT;m2.uniforms.uFade={value:1};m2.uniforms.uBias={value:0};m2.extensions=m.extensions;
+      MWSKY.hood=new THREE.Mesh(MWSKY.mesh.geometry,m2);MWSKY.hood.frustumCulled=false;MWSKY.hood.renderOrder=-6;MWSKY.hood.visible=false;scene.add(MWSKY.hood);}
   },undefined,()=>{MWSKY.state=3;console.warn('Milky Way map not loaded');});}
 // ---- deep-sky light at true size
 // galaxy: [minor/major axis ratio, position angle of the major axis in degrees from north through east, bulge strength]
@@ -102,6 +105,8 @@ function setSkyZoom(i,quiet){SKYZ.i=i;const b=$('#bZoom');if(b){b.textContent='Z
 // every frame: ease the exposure to the chosen mode and fade the faint light in daylight or when the eye is dazzled
 function skyxTick(on,ad,day){
   if(!CK.on){if(!on&&SKYZ.i)setSkyZoom(0,true);const zf=SKYZ.fov[SKYZ.i];if(camera.fov!==zf){camera.fov*=Math.pow(zf/camera.fov,0.1);if(Math.abs(camera.fov-zf)<0.02)camera.fov=zf;camera.updateProjectionMatrix();}}const M=SKYX.modes[SKYX.mode];U_SKYE.value*=Math.pow(M.E/U_SKYE.value,0.07);if(Math.abs(U_SKYE.value-M.E)<M.E*0.002)U_SKYE.value=M.E;U_SKYSAT.value+=(M.sat-U_SKYSAT.value)*0.07;
+  {const hd=tier==='neighborhood'&&!CK.on;if(hd&&!MWSKY.state&&!window.__intro)loadMilkyWay();if(MWSKY.hood){MWSKY.hood.visible=hd;if(hd)MWSKY.hood.position.copy(camera.position);}}
+  if(tier==='universe'&&!SURVEY.state&&!window.__intro)loadSurvey();
   if(!on)return;if(!MWSKY.state&&!window.__intro)loadMilkyWay();
   // magnified beyond the map's own sharpness, the map is shown smoothed: a soft glow instead of enlarged pixels
   {const mag=((renderer.domElement.height||innerHeight)/camera.fov)/(MWSKY.w/360);const l=Math.log2(Math.max(mag,1));MWSKY.bias.value=l+Math.min(4.5,l*1.15);}

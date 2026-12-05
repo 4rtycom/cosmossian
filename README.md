@@ -155,6 +155,12 @@ Eclipses (`updateEclipses()`, and `cl_sunC` in `app/js/03-glsl.js`): each body t
 
 `node tools/check-sky.mjs` measures the drawn scene against the library and published values: Polaris, planet directions, the Moon, Saturn's rings, Jupiter's moons, the track of the 2 August 2027 solar eclipse and a total lunar eclipse.
 
+## Surveyed galaxies
+
+The Cosmic view draws the 2MASS Redshift Survey: 43,507 galaxies with measured redshifts (`public/data/galaxies-2mrs.bin`, 348 KB, loaded when the view is first opened; phones take the brightest 20,000). File layout: `2MRS`, count (uint32), distance step in Mpc (float32), magnitude offset and span (2 x float32), then 8 bytes per galaxy, brightest first: right ascension and declination (uint16 each, full circle and -90 to +90), distance (uint16 x step), Ks magnitude (uint8 over the span), one spare byte. It was packed from the galactic-coordinate table in github.com/caleb-andersen/zone-of-avoidance (MIT), which was built from VizieR J/ApJS/199/26 table 3 with H0 = 70; positions were checked against NGC 253, M87, the Perseus cluster and the Coma cluster. The illustrative cosmic web now starts where the survey thins out (a billion light-years).
+
+The Interstellar view shows the real Milky Way map behind the nearby stars instead of random background stars.
+
 ## Terrain tiles
 
 Near the Moon the ground is shaded from measured heights (LRO laser altimeter, NASA SVS "CGI Moon Kit"), including the shadows the terrain casts. `tools/tiles/moon_elev.py` cuts the 23040 x 11520 source map into 360 x 360 tiles in six levels, 2 to 64 samples per degree; each PNG keeps the full 16 bits (red = high byte, green = low byte). `app/js/14b-terrain.js` joins the nine tiles around the point under the camera into one height map at the level that fits the screen, and the surface shader reads it (`uElv` in `app/js/03-glsl.js`). The Moon's outline is still a smooth sphere: heights change the shading, not the shape.
@@ -261,5 +267,6 @@ The Worker reads two secrets: `REFRESH_KEY` and `TURNSTILE_SECRET`. Keep it in `
 - JPL Horizons (spacecraft), NOAA SWPC (aurora, Kp, flares), NASA GIBS (daily Earth imagery), NASA 3D Resources (ISS model).
 - JPL Small-Body Database (NASA/JPL-Caltech).
 - Moon elevation: NASA's Scientific Visualization Studio, CGI Moon Kit (LRO LOLA).
+- Galaxies: the 2MASS Redshift Survey (Huchra et al. 2012, ApJS 199, 26), from CDS VizieR; packed table from Caleb Andersen's zone-of-avoidance (MIT).
 - Astronomy Engine by Don Cross (MIT): planet, Moon and Jupiter-moon positions. https://github.com/cosinekitty/astronomy
 - Milky Way map: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.

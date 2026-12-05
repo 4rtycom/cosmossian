@@ -160,9 +160,31 @@ CLUSTERS.forEach((c,i)=>{
   UCL[c[0]].label=addLabel(c[1]+`<span class="mult">${c[2]}</span>`,o,'gal',()=>tier==='universe','',catOf(c[2]));if(c[0]!=='laniakea')UCL[c[0]].label.pick={type:'ucl',key:c[0]};
 });
 await yieldUI();
-// illustrative cosmic web: filaments between random nodes, outside the local volume
+// Real galaxies: the 2MASS Redshift Survey (Huchra et al. 2012), 43,507 galaxies with measured redshifts over 91% of the sky, out to
+// about a billion light-years. data/galaxies-2mrs.bin holds them brightest first, 8 bytes each: right ascension, declination, distance
+// (from the redshift, H0 = 70), brightness in the near-infrared. They are placed like everything else in this view (direction, then the
+// logarithmic distance scale), so the Virgo, Perseus and Coma clusters fall on their labels. The empty band is real: the Milky Way hides it.
+const SURVEY={state:0,n:0,R:ugalScale(1000)}; // the survey thins out beyond a billion light-years; the illustrative web starts there
+function loadSurvey(){if(SURVEY.state)return;SURVEY.state=1;
+  fetch('data/galaxies-2mrs.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(buf=>{
+    const dv=new DataView(buf);if(String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3))!=='2MRS')throw new Error('format');
+    const N=dv.getUint32(4,true),step=dv.getFloat32(8,true),m0=dv.getFloat32(12,true),ms=dv.getFloat32(16,true),n=Math.min(N,matchMedia('(pointer:coarse)').matches?20000:N);
+    const pos=new Float32Array(n*3),col=new Float32Array(n*3),siz=new Float32Array(n);
+    for(let i=0;i<n;i++){const o=20+i*8,ra=dv.getUint16(o,true)/65535*TAU,de=(dv.getUint16(o+2,true)/65535*180-90)*DEG,dMpc=dv.getUint16(o+4,true)*step,K=m0+dv.getUint8(o+6)/255*ms;
+      const dMly=dMpc*3.2616,r=ugalScale(dMly),cd=Math.cos(de);pos[i*3]=r*cd*Math.cos(ra);pos[i*3+1]=r*Math.sin(de);pos[i*3+2]=-r*cd*Math.sin(ra);
+      // how luminous it really is, from how bright it looks and how far it is (the Milky Way would be about 1 here)
+      const L=Math.pow(10,-0.4*(K-5*Math.log10(Math.max(dMpc,0.05)*1e5)+24.2)),lum=clamp(Math.pow(L,0.35),0.25,2.2);
+      // a galaxy at its real size would be far below a pixel here, so each is a small mark, larger and brighter for the more luminous
+      siz[i]=0.9+1.0*lum;
+      const warm=clamp(0.5+0.25*Math.log10(Math.max(L,0.05)),0.2,0.9),k=0.55+0.35*lum; // the brightest are mostly old, yellow giant ellipticals
+      col[i*3]=k;col[i*3+1]=k*(0.92-0.14*warm);col[i*3+2]=k*(0.98-0.42*warm);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aColor',new THREE.BufferAttribute(col,3));g.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+    const m=galMat(3.4,false,4.2);GAL.mats.push(m);const pts=new THREE.Points(g,m);pts.frustumCulled=false;universe.add(pts);SURVEY.pts=pts;SURVEY.n=n;SURVEY.state=2;
+    const lo=new THREE.Object3D();lo.position.copy(posFor(13.0,29.0,330)).multiplyScalar(1.04);universe.add(lo);addLabel(fmt(n)+' measured galaxies · 2MASS Redshift Survey',lo,'ring',()=>tier==='universe','','structures');
+  }).catch(e=>{SURVEY.state=3;console.warn('Galaxy survey not loaded:',e&&e.message||e);});}
+// illustrative cosmic web: filaments between random nodes, beyond the surveyed volume
 (()=>{const DU=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches,R=rng(99),gs=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
-  const nodes=[];while(nodes.length<300){const v=new V3(R()*2-1,R()*2-1,R()*2-1);if(v.lengthSq()>1)continue;v.multiplyScalar(940);if(v.length()<130)continue;nodes.push(v);}
+  const nodes=[];while(nodes.length<190){const v=new V3(R()*2-1,R()*2-1,R()*2-1);if(v.lengthSq()>1)continue;v.multiplyScalar(940);if(v.length()<SURVEY.R)continue;nodes.push(v);}
   const edges=[];nodes.forEach((a,i)=>{const best=[[1/0,-1],[1/0,-1],[1/0,-1]]; // the 3 nearest other nodes, found in one pass
     nodes.forEach((b,j)=>{if(j===i)return;const d=a.distanceToSquared(b);if(d<best[2][0]){best[2]=[d,j];best.sort((x,y)=>x[0]-y[0]);}});
     for(let k=0;k<3;k++){const j=best[k][1];if(j>i)edges.push([i,j]);}});
@@ -171,11 +193,11 @@ await yieldUI();
     for(let k=0;k<n;k++){const t=R(),w=4+L*0.035;P.push(lerp(a.x,b.x,t)+gs()*w,lerp(a.y,b.y,t)+gs()*w,lerp(a.z,b.z,t)+gs()*w);{const q=R(),k=0.12+0.9*q*q*q;if(R()<0.3)Cc.push(.665*k,.546*k,.42*k);else Cc.push(.385*k,.434*k,.7*k);Sz.push(0.45+R()*0.6);}}
     for(let k=0;k<Math.round(L/9);k++){const t=R();HP.push(lerp(a.x,b.x,t)+gs()*8,lerp(a.y,b.y,t)+gs()*8,lerp(a.z,b.z,t)+gs()*8);HC.push(.45,.5,1);HS.push(28+R()*30);}});
   nodes.forEach(a=>{for(let k=0;k<(DU?260:70);k++){const rr=Math.pow(R(),1.6)*16;P.push(a.x+gs()*rr*.5,a.y+gs()*rr*.5,a.z+gs()*rr*.5);const q=R(),kk=0.2+0.8*q*q;Cc.push(1*kk,.82*kk,.62*kk);Sz.push(0.5+R()*0.7);}HP.push(a.x,a.y,a.z);HC.push(1,.75,.5);HS.push(40);});
-  for(let k=0;k<(DU?220000:40000);k++){const v=new V3(gs(),gs(),gs()).normalize().multiplyScalar(940*Math.pow(R(),0.4));if(v.length()<130)continue;P.push(v.x,v.y,v.z);const q=R(),kk=0.08+0.6*q*q*q,w=R();Cc.push((w<.2?.7:1)*kk,(w<.2?.8:.88)*kk,(w<.2?1:.72)*kk);Sz.push(0.4+R()*0.5);}
+  for(let k=0;k<(DU?220000:40000);k++){const v=new V3(gs(),gs(),gs()).normalize().multiplyScalar(940*Math.pow(R(),0.4));if(v.length()<SURVEY.R)continue;P.push(v.x,v.y,v.z);const q=R(),kk=0.08+0.6*q*q*q,w=R();Cc.push((w<.2?.7:1)*kk,(w<.2?.8:.88)*kk,(w<.2?1:.72)*kk);Sz.push(0.4+R()*0.5);}
   const mk=(p,c,z,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aColor',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aSize',new THREE.Float32BufferAttribute(z,1));
     GAL.mats.push(m);const pts=new THREE.Points(g,m);pts.frustumCulled=false;universe.add(pts);};
   mk(P,Cc,Sz,galMat(2.4,false,2.2));mk(HP,HC,HS,galMat(200,true,0.007));
-  const lo=new THREE.Object3D();lo.position.copy(nodes[5]);universe.add(lo);addLabel('Cosmic web · illustrative',lo,'ring',()=>tier==='universe','','structures');
+  const lo=new THREE.Object3D();lo.position.copy(nodes[5]);universe.add(lo);addLabel('Beyond the surveyed galaxies · illustrative',lo,'ring',()=>tier==='universe','','structures');
 })();
 // CMB shell
 const CMB_FRAG=FRAG_HEAD+`uniform vec3 uCamObj;
