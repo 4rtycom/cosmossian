@@ -83,13 +83,23 @@ uniform vec4 uP1,uStorm,uP2;
 float gRay=0.,gYoung=0.;
 uniform float uOct,uTime,uSeed,uBump,uAtm,uCC,uCSh;
 #define OC(f) (po-log2(f)-0.6)
-// real elevation near the camera: uElv holds heights in km for a patch of the globe; uElvRect is its west edge, its top, the angle it
-// spans (radians) and whether it is there; uElvK is 1 / the body's radius in km, and the size of one sample in the patch
+// real elevation near the camera: uElv holds heights in km. uElvRect is a lat/lon block (x west, y top, z the angle it spans, w=1)
+// or a disk about a pole (z its angular radius, w=2 north, w=3 south). uElvK is 1 / the body's radius in km, and one sample's size
 uniform sampler2D uElv;uniform vec4 uElvRect;uniform vec2 uElvK;
 vec4 cl_cub(float v){vec4 n=vec4(1.,2.,3.,4.)-v;vec4 s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
 float cl_elv(vec2 uv){float ts=uElvK.y;uv=uv/ts-0.5;vec2 f=fract(uv);uv-=f;vec4 xc=cl_cub(f.x),yc=cl_cub(f.y);vec4 c=uv.xxyy+vec2(-0.5,1.5).xyxy;
  vec4 s=vec4(xc.xz+xc.yw,yc.xz+yc.yw);vec4 o=(c+vec4(xc.yw,yc.yw)/s)*ts;float sx=s.x/(s.x+s.y),sy=s.z/(s.z+s.w); // a smooth curve through the samples, from four blended lookups
  return mix(mix(texture2D(uElv,o.yw).r,texture2D(uElv,o.xw).r,sx),mix(texture2D(uElv,o.yz).r,texture2D(uElv,o.xz).r,sx),sy);}
+vec2 cl_q(vec3 p){ // where this point sits in the height patch; across a pole the block continues on the opposite meridian
+ if(uElvRect.w>1.5){float y=uElvRect.w<2.5?p.y:-p.y;float rho=acos(clamp(y,-1.,1.));float s=rho<1e-3?1.:rho/max(sin(rho),1e-3);return vec2(p.x,p.z)*s*(0.5/uElvRect.z)+0.5;}
+ float lon=atan(-p.z,p.x),lat=asin(clamp(p.y,-1.,1.));
+ vec2 q=vec2(mod(lon-uElvRect.x,6.2831853),uElvRect.y-lat)/uElvRect.z;
+ if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)return q;
+ if(uElvRect.y>1.5708||uElvRect.y-uElvRect.z<-1.5708){float lat2=lat>=0.?3.14159265-lat:-3.14159265-lat;
+  vec2 q2=vec2(mod(lon+3.14159265-uElvRect.x,6.2831853),uElvRect.y-lat2)/uElvRect.z;
+  if(q2.x>0.&&q2.x<1.&&((lat>=0.&&uElvRect.y>1.5708&&q2.y>0.&&q2.y<0.334)||(lat<0.&&uElvRect.y-uElvRect.z<-1.5708&&q2.y>0.666&&q2.y<1.)))return q2;}
+ return q;}
+float cl_m(vec2 q){return uElvRect.w>1.5?0.5-length(q-0.5):min(min(q.x,1.-q.x),min(q.y,1.-q.y));}
 vec3 perturb(vec3 pos,vec3 n,float h){vec3 sx=dFdx(pos),sy=dFdy(pos);vec3 r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h));vec3 g=sign(det)*(dh.x*r1+dh.y*r2);return normalize(abs(det)*n-g);}
 float craterField(vec3 p,float levels,float start){
  float h=0.;float f=3.0;float amp=1.0;
@@ -259,15 +269,19 @@ void main(){
   float cap=smoothstep(0.95,0.975,abs(p.y)+(base-0.5)*0.06)*uP1.w*(uReal>1.5?0.:1.);
   col=mix(col,vec3(0.95,0.95,0.97),cap);
   float hreal=elv*0.75+(base-0.5)*0.04,ew=0.;
-  if(uElvRect.w>0.5&&uReal>1.5&&uReal<2.5){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
-   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=min(q,1.-q);ew=smoothstep(0.,0.07,min(e.x,e.y));
+  if(uElvRect.w>0.5&&uReal>1.5&&uReal<2.5){
+   // the elevation photo is 0–1 across about -8.9..+10.5 km. Same bump units as the measured height, so a feather that changes
+   // weight across the block cannot add a slope that is not in the altimetry
+   float hc=(texture2D(uMapB,eqUV(p)).r*19.4-8.9)*uElvK.x/uBump;hreal=hc;
+   vec2 q=cl_q(p);float m=cl_m(q);
+   if(m>0.){ew=smoothstep(0.,0.07,m);
     ew*=smoothstep(2.6,1.3,max(length(dFdx(q)),length(dFdy(q)))/uElvK.y); // where a pixel covers several samples (toward the horizon) the coarse map takes over
-    if(ew>0.){float h0=cl_elv(q)*uElvK.x;hreal=mix(hreal,h0/uBump,ew);
+    if(ew>0.){float h0=cl_elv(q)*uElvK.x;hreal=mix(hc,h0/uBump,ew);
      // shadows the real ground casts: walk toward the Sun across the height map; if the ground ahead rises above the sunbeam, this spot is in shade
      float sl=dot(p,L);vec3 td=L-p*sl;float tl=length(td);
-     if(sl>0.&&sl<0.6&&tl>1e-4){td/=tl;float tanE=sl/tl,smp=uElvRect.z*uElvK.y,s=smp*1.5,occ=0.;
-      for(int i=0;i<10;i++){vec3 pk=normalize(p+td*s);vec2 qk=vec2(mod(atan(-pk.z,pk.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(pk.y,-1.,1.)))/uElvRect.z;
-       if(qk.x<=0.||qk.x>=1.||qk.y<=0.||qk.y>=1.)break;
+     if(sl>0.&&sl<0.6&&tl>1e-4){td/=tl;float tanE=sl/tl,smp=uElvRect.z*uElvK.y*(uElvRect.w>1.5?2.:1.),s=smp*1.5,occ=0.;
+      for(int i=0;i<10;i++){vec3 pk=normalize(p+td*s);vec2 qk=cl_q(pk);
+       if(cl_m(qk)<=0.)break;
        occ=max(occ,(texture2D(uElv,qk).r*uElvK.x-(h0+s*tanE+0.5*s*s))/(s*0.02+smp*0.05));s*=1.6;}
       cshadow=max(cshadow,clamp(occ,0.,1.)*ew);}}}}
   // the invented craters would sit on top of the real ones: they return only for detail finer than the measurements (474 m)
