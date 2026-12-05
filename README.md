@@ -1,6 +1,6 @@
 # Cosmossian
 
-Static 3D atlas in `public/`, plus a Cloudflare Worker in `src/worker.js` that refreshes live catalogues into Workers KV and writes them into the page. If a feed fails, the page keeps the snapshot already embedded in `public/index.html`.
+Static 3D atlas in `public/`, plus a Cloudflare Worker in `src/worker.js` that refreshes live catalogues into Workers KV and writes them into the page. If a feed fails, the page keeps the snapshot already embedded in the page. The page, `public/index.html`, is built from the parts in `app/`.
 
 ## Project structure
 
@@ -9,17 +9,43 @@ cosmossian/
   package.json          # npm scripts: dev, deploy
   wrangler.toml         # Worker, assets, routes, cron, KV binding
   src/worker.js         # request handler and scheduled refresh
-  public/index.html     # the site, including built-in data snapshots
+  app/index.html        # the page: head, markup, and {{include ...}} lines for the parts below
+  app/css/              # styles, in page order
+  app/js/               # scripts: intro.js (title screen) and 00-core.js to 28-frame-loop.js (the explorer)
+  app/data/             # built-in data snapshots written into the page
+  tools/build.mjs       # builds public/index.html from app/
+  tools/shots.mjs       # saves a fixed set of pictures, to compare two versions
+  tools/check-sky.mjs   # measures the drawn sky against real values
+  public/index.html     # built file, not in git
   public/logo.png
   public/data/          # stars, constellations, deep-sky objects
   public/tex/           # planet and moon textures
+  public/tex/sky/       # Milky Way map
   public/deck/          # cockpit photos
   .env.example          # variable names only
 ```
 
-`public/index.html` is the site. It loads Three.js from a CDN and Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
+## Source layout and build
 
-Embedded `<script>` snapshots in `index.html`:
+`public/index.html` is the site, and it is a built file: do not edit it, edit the parts in `app/`. `node tools/build.mjs` (or `npm run build`) puts every `{{include path}}` in `app/index.html` in place and writes the result. Nothing is minified or rewritten. `wrangler dev` and `wrangler deploy` run the build first (`[build]` in `wrangler.toml`), and `wrangler dev` builds again whenever a file in `app/` changes.
+
+The files in `app/js/` numbered `00` to `28` are consecutive pieces of one script, in that order, inside one function that starts in `00-core.js` and ends in `28-frame-loop.js`. They share its variables, so a piece is not a module and cannot be loaded alone. Each piece starts at one of the `/* ===== NAME ===== */` headings.
+
+### Comparing two versions by eye
+
+`node tools/shots.mjs <name>` builds the page, opens it in a headless browser and saves the same 18 views every time (the sky, planets, the Sun, a nebula, a black hole, the galaxy and universe views, the space station, the cockpit, Earth from low orbit and from 10 km) in `shots/<name>/`. Run it before and after a change and compare the folders. It also reports script and shader errors. It needs Playwright, which is not a project dependency; the first lines of the script say how to install it. The tool reaches the explorer through `window.__dbg`, which exists only when the address contains `?debug`.
+
+### three.js
+
+The page loads three.js r187 from `public/lib/three/three.bundle.js`: three.js with its GLTF and Draco loaders as one classic script that defines `window.THREE`. The file is built by `tools/build-three.mjs` from `tools/three/entry.js` and kept in git; the first lines of the script say how to rebuild it for another version. The Draco decoder that matches it is in `public/lib/draco2/`.
+
+The explorer was tuned on r128, and `tools/three/entry.js` keeps what it relied on: no colour management, light strength in the old units, the old distance fall-off for point lights, and the removed names `sRGBEncoding`, `WebGLMultisampleRenderTarget` and `LuminanceFormat`. The glow pass in `public/lib/three/post/` is still the r128 one, because the newer pass glows differently. Remove one of these only together with a retune of the scenes it touches. three.js r187 needs WebGL 2; a browser without it gets the "WebGL is not available" message.
+
+The service worker's cache name went from `cosmossian-v1` to `cosmossian-v2` with this change, so devices drop the old engine files.
+
+The page also loads Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
+
+Embedded `<script>` snapshots in the page (the larger ones are kept in `app/data/`):
 
 | id | Role |
 | --- | --- |
@@ -35,7 +61,7 @@ Embedded `<script>` snapshots in `index.html`:
 - Node.js LTS
 - A Cloudflare account that can run this Worker
 - The domain names in `wrangler.toml` on that same Cloudflare account, when you choose to attach them
-- No separate build step. Dependencies are the `wrangler` devDependency.
+- The build is one Node script without dependencies, run by wrangler. The only dependency is the `wrangler` devDependency.
 
 ## Local setup
 
@@ -111,11 +137,41 @@ A second cron trigger (`*/30 * * * *`) runs only the `space` job: NOAA SWPC's OV
 
 ## Spacecraft
 
-A daily `craft` job asks JPL Horizons for the heliocentric ecliptic position of 13 missions (Voyager 1 and 2, New Horizons, Parker Solar Probe, JWST, Juno, Europa Clipper, Psyche, Lucy, JUICE, BepiColombo, Solar Orbiter, Hera), one point per day from 10 days back to 60 days ahead (`block:craft`, ~30 KB, written into `<script id="craft">`). The page interpolates them to the simulation date, labels them, and gives each a card (distance from the Sun and Earth, light-time, speed, launch). Craft within 0.05 AU of a planet are drawn just outside that planet's globe in their true direction, because planets are drawn much larger than true scale. Mission texts are in `CRAFT_INFO` in `public/index.html`.
+A daily `craft` job asks JPL Horizons for the heliocentric ecliptic position of 13 missions (Voyager 1 and 2, New Horizons, Parker Solar Probe, JWST, Juno, Europa Clipper, Psyche, Lucy, JUICE, BepiColombo, Solar Orbiter, Hera), one point per day from 10 days back to 60 days ahead (`block:craft`, ~30 KB, written into `<script id="craft">`). The page interpolates them to the simulation date, labels them, and gives each a card (distance from the Sun and Earth, light-time, speed, launch). Craft within 0.05 AU of a planet are drawn just outside that planet's globe in their true direction, because planets are drawn much larger than true scale. Mission texts are in `CRAFT_INFO` in `app/js/13-real-data-layers.js`.
 
 ## Gaia stars
 
 A one-time `gaia` job (on the 3-hourly run; it skips once the file exists) queries the ESA Gaia archive for every Gaia DR3 star from G = 7.0 to 9.0, fainter than the HYG stars the sky already has, in 0.1-mag slices. It packs them brightest first at 8 bytes a star (position, G, BP−RP colour, parallax) into KV (`bin:gaia`, ~1.2 MB), and `GET /api/gaia.bin` serves the file. A few seconds after the sky is first shown, the page loads it when idle, converts G and BP−RP to the V magnitude and B−V colour the sky shader uses, and places the stars at their parallax distances, so the sky shifts correctly when you visit another star system. Phones load only the stars to G = 8.3. To rebuild, delete `bin:gaia` in KV. Data: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO).
+
+## Positions, axes and eclipses
+
+Planet positions, the Moon and Jupiter's four large moons come from the Astronomy Engine library (`public/lib/astronomy/astronomy.browser.min.js`, MIT). `helio()` in `app/js/14-ephemeris.js` asks it for the planets and falls back to the Keplerian elements if the library did not load. `moonTrue()` gives the Moon and Jupiter's moons; they follow the truth while the clock runs slowly enough (as Earth's rotation does) and run free at their periods when time is sped up. Positions are geometric: light's travel time is left out, except for the Sun as seen from Earth.
+
+The scene's ground plane is the ecliptic. Catalogue directions are equatorial, and `SKYQ` (`app/js/11-neighborhood.js`) tilts them by 23.44° into the scene; the star sphere (`realSky`) and the nearby-star sprites carry that rotation. The Sun and the planets take their poles from the IAU values in `PLANETS` (`pole`), and `earthFrame()` turns Earth's own frame to the equator of the date.
+
+Eclipses (`updateEclipses()`, and `cl_sunC` in `app/js/03-glsl.js`): each body that can be eclipsed is told where the Sun and the bodies in front of it are, at true distances with its own radius as 1, and the surface, cloud and atmosphere shaders work out how much of the Sun's disc is covered at each point. This covers the Moon's shadow on Earth, Earth's shadow on the Moon, and Jupiter with its four large moons.
+
+`node tools/check-sky.mjs` measures the drawn scene against the library and published values: Polaris, planet directions, the Moon, Saturn's rings, Jupiter's moons, the track of the 2 August 2027 solar eclipse and a total lunar eclipse.
+
+## Atmospheres
+
+Earth, Mars, Venus and Titan use single-scattering air (`cl_sky` in `app/js/03-glsl.js`, parameters in `SKY_AIR`): Rayleigh and Mie scattering summed along the line of sight, with the sunlight at each step reduced by the air it crossed and cut off in the planet's shadow. The same function is used three times, so they agree: the surface shader (air between eye and ground, and the colour of the sunlight that reaches the ground), the cloud shader, and the shell beyond the planet's edge. Earth's coefficients are measured values; the others are tuned by eye. Density between two steps is averaged exactly for an exponential fall-off, so 8 steps (5 on phones) are enough. Bodies without an entry in `SKY_AIR` keep the older rim glow. Not included: light scattered more than once, ozone, and terrain height.
+
+## Sky exposure, Milky Way and deep-sky light
+
+The sky in a star system is drawn in real brightness ratios under one exposure value (`U_SKYE` in `app/js/20-real-sky.js`). The **Sky** button cycles three modes, remembered on the device (`cl-skyx`): Naked eye (stars to about magnitude 6.5, faint light without colour), Camera (5 times more light) and Long exposure (20 times). The **Zoom** button narrows the field of view from 50° to 16° and 5° and turns the view to the selected star, constellation or deep-sky object.
+
+- Stars (`SKY.pts`, shared with the Gaia stars): light follows magnitude exactly; bright stars spread into a wider image instead of clipping.
+- Milky Way (`MWSKY`): `public/tex/sky/milkyway_4k.webp`, and `milkyway_8k.webp` on desktops in Ultra quality whose GPU supports 8192 px textures. Both are made from NASA's Deep Star Maps 2020 `milkyway_2020_8k.exr` (celestial coordinates, bright stars omitted): linear values raised to the power 1/2.4, then WebP. To rebuild from another size, keep that encoding; the shader undoes it.
+- Deep-sky light (`buildDeepSkyLight`): one quad per galaxy, globular cluster and nebula in `data/dso.json`, lying on the sky at its true angular size, with brightness from its catalogue magnitude. Shapes are profiles (disk and bulge, cluster, cloud, shell). Axis ratio, position angle and bulge strength for the larger galaxies are in `DSO_SHAPE`. The Magellanic Clouds are left to the Milky Way map, which contains them.
+
+Not done yet: galaxies have no photographic detail.
+
+## High dynamic range
+
+In Ultra quality on desktops (WebGL 2 with `EXT_color_buffer_float`), the scene is drawn into a 16-bit floating-point target (`rtMain`, `HDR.on`), so light brighter than white is kept until the final step instead of being cut off as it is drawn. The final shader (`POST`) rolls highlights off smoothly toward white. The glow pass also works in floating point and counts light above white up to a limit (`uCap`): 3 inside a star system, so bright stars and the Sun glare more than faint ones, and 1 in the nebula, black hole, galaxy and universe views, which keeps the look they were tuned for. Stars write their real light, up to 24 times white. Phones, Smooth quality and browsers without floating-point targets keep the 8-bit picture. `?hdr=0` and `?hdr=1` in the address force either.
+
+Not done yet: one exposure for the whole picture. The Milky Way and deep-sky layers still apply their own roll-off, and planets and the Sun are not yet in physical units.
 
 ## TV mode
 
@@ -159,7 +215,7 @@ npm run deploy
 
 Workers Paid is what the original handoff specified for the scheduled jobs, because those runs download multi-megabyte catalogues. The static site can still be served if a scheduled run fails; the page keeps its built-in snapshots.
 
-GitHub integration, if you connect this repository in the Cloudflare dashboard: build command empty, deploy command `npx wrangler deploy`.
+GitHub integration, if you connect this repository in the Cloudflare dashboard: build command empty, deploy command `npx wrangler deploy` (it runs the page build itself).
 
 ## Cloudflare resources to configure separately
 
@@ -170,7 +226,7 @@ Create or confirm these in the Cloudflare account. This repo does not contain th
 | `LIVE` | Workers KV namespace `cosmossian-LIVE` (created; id in `wrangler.toml`) |
 | `API_LIMIT`, `REFRESH_LIMIT` | rate limiting bindings (declared in `wrangler.toml`) |
 | `REFRESH_KEY` | Worker secret (`wrangler secret put`) |
-| `TURNSTILE_SECRET` | Worker secret: secret key of the Turnstile widget "Cosmossian title screen" (site key is in `public/index.html`) |
+| `TURNSTILE_SECRET` | Worker secret: secret key of the Turnstile widget "Cosmossian title screen" (site key is in `app/index.html`) |
 | `ASSETS` | assets binding for `./public` (declared in `wrangler.toml`) |
 | Worker name `cosmossian` | Workers script |
 | Cron triggers `7 */3 * * *`, `*/30 * * * *` | scheduled triggers declared in `wrangler.toml` |
@@ -188,3 +244,5 @@ The Worker reads two secrets: `REFRESH_KEY` and `TURNSTILE_SECRET`. Keep it in `
 - ESA Gaia DR3: This work has made use of data from the European Space Agency (ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC).
 - JPL Horizons (spacecraft), NOAA SWPC (aurora, Kp, flares), NASA GIBS (daily Earth imagery), NASA 3D Resources (ISS model).
 - JPL Small-Body Database (NASA/JPL-Caltech).
+- Astronomy Engine by Don Cross (MIT): planet, Moon and Jupiter-moon positions. https://github.com/cosinekitty/astronomy
+- Milky Way map: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.

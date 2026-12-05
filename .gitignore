@@ -12,3 +12,7 @@ Thumbs.db
 *.pem
 *.key
 credentials.json
+# built from app/ by tools/build.mjs
+/public/index.html
+# pictures from tools/shots.mjs
+/shots/

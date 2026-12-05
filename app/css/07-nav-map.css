@@ -1,0 +1,22 @@
+/* full-size navigation map, opened from the cockpit's centre screen */
+#navBig{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.55);pointer-events:auto;padding:12px}
+#navBig[hidden]{display:none}
+.nb-box{width:min(96vw,calc((100vh - 90px)*1.42),1180px);background:#05080f;border:1px solid #2a3a4f;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.8)}
+.nb-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #1c2838;font-size:12px;color:var(--muted)}
+.nb-bar b{font-family:var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);font-size:11px}
+.nb-bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb-bar button{flex:none;height:34px;padding:0 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--text);background:#111a28;border:1px solid #2c3b50}
+.nb-bar button:hover{border-color:var(--cyan);color:#fff}#nbAuto{color:#ffd27a;border-color:#8a6a22;background:#1d180c}
+#nbCanvas{display:block;width:100%;height:auto;cursor:pointer;touch-action:none}
+@media (max-width:520px){.nb-bar span{display:none}.nb-bar b{flex:1}}
+.more{margin:0;display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line);padding-top:6px}
+.more>div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.more dt{font-size:11px;color:var(--muted);flex:none;max-width:48%}
+.more dd{margin:0;font-family:var(--f-mono);font-size:11px;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.ptab{width:100%;border-collapse:collapse;margin-top:10px;font-size:10.5px}
+.ptab caption{text-align:left;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding-bottom:4px}
+.ptab th,.ptab td{text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+.ptab thead th{font-weight:500;color:var(--dim);font-size:9.5px;letter-spacing:.06em}
+.ptab tbody th{font-weight:600;color:var(--text);white-space:nowrap}.ptab td{font-family:var(--f-mono);color:#c9d4e3}.ptab i{color:var(--dim);font-style:normal}
+.ptab tr.go{cursor:pointer}.ptab tr.go:hover th,.ptab tr.go:hover td,.ptab tr.go:focus-visible th{color:var(--cyan)}.ptab tr.go:focus-visible{outline:1px solid var(--cyan)}
+.tele.folded #tMore{display:none!important}

@@ -3,6 +3,7 @@
   "private": true,
   "description": "Cosmossian: a free 3D atlas of the universe, served on Cloudflare with live data.",
   "scripts": {
+    "build": "node tools/build.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },

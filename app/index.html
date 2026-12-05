@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Explore the universe in 3D, from the surface of Mars to distant galaxies. Discover planets, stars and constellations in a free atlas built with real astronomy data.">
+<meta property="og:title" content="Cosmossian">
+<meta property="og:description" content="The Universe Is Yours to Explore.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cosmossian.com/">
+<meta property="og:site_name" content="Cosmossian">
+<meta property="og:image" content="https://cosmossian.com/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cosmossian logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cosmossian">
+<meta name="twitter:description" content="The Universe Is Yours to Explore.">
+<meta name="twitter:image" content="https://cosmossian.com/og-image.png">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cosmossian">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Interactive 3D Map of the Universe | Cosmossian</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+<style>
+{{include css/01-layout-panels.css}}
+{{include css/02-cockpit.css}}
+{{include css/03-entrance.css}}
+{{include css/04-toolbar.css}}
+{{include css/05-icon-rail.css}}
+{{include css/06-phones.css}}
+{{include css/07-nav-map.css}}
+{{include css/08-small-screens.css}}
+</style>
+
+<!-- data-sitekey: the public site key of the "Cosmossian title screen" Turnstile widget (the secret half is the Worker's TURNSTILE_SECRET) -->
+<div id="intro" role="region" aria-label="Welcome to Cosmossian" data-sitekey="0x4AAAAAAF-rcM5TXWsqQ8Sm" hidden>
+  <canvas id="introSky" aria-hidden="true"></canvas>
+  <div class="intro-c">
+    <!-- the approved logo (logo.png); the plain-type name below is only shown if that file fails to load -->
+    <img id="introLogo" alt="Cosmossian" hidden>
+    <h1 id="introName">COSMOSSIAN</h1>
+    <p id="introTag">The Universe Is Yours to Explore.</p>
+    <button type="button" id="introGo">Explore the Galaxy<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+    <!-- human check: Cloudflare Turnstile. Invisible for most visitors; it only shows a checkbox when Cloudflare is unsure -->
+    <div id="introHuman" class="intro-human"><div id="introTs"></div><p id="introHumanMsg" role="status" aria-live="polite"></p></div>
+  </div>
+  <p id="introWait" aria-hidden="true">Checking you are human&hellip;</p>
+  <!-- set the two addresses below to your own profile and page -->
+  <nav class="intro-links" aria-label="Follow and support">
+    <div class="ig">
+    <a id="introX" class="sq" href="https://x.com/cosmossiancom" target="_blank" rel="noopener noreferrer" aria-label="Cosmossian on X" title="X"><img src="data:image/png;base64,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" alt="" aria-hidden="true"></a>
+    <a id="introLinkedIn" class="sq" href="https://www.linkedin.com/company/146970369/" target="_blank" rel="noopener noreferrer" aria-label="Cosmossian on LinkedIn" title="LinkedIn"><img src="data:image/png;base64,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" alt="" aria-hidden="true"></a>
+    <a id="introPH" class="sq" href="https://www.producthunt.com/products/cosmossian" target="_blank" rel="noopener noreferrer" aria-label="Cosmossian on Product Hunt" title="Product Hunt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.5 11.200V4.800h2.300a1.900 1.900 0 0 1 0 3.800H6.500"/></svg></a>
+    <a id="introYT" class="sq" href="https://www.youtube.com/@Cosmossian" target="_blank" rel="noopener noreferrer" aria-label="Cosmossian on YouTube" title="YouTube"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.500" y="3.500" width="13" height="9" rx="2.600"/><path d="M6.800 6.200v3.600L10 8z" fill="currentColor"/></svg></a>
+    </div>
+    <div class="ig igr">
+    <a id="introTv" class="sq tvbtn" href="#" role="button" aria-label="Watch on TV" title="Watch on TV" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="8.5" rx="1.2"/><path d="M5.5 14h5M8 11.5V14"/></svg></a>
+    <div id="tvPanel" class="tvpanel" role="dialog" aria-label="Watch on TV" hidden>
+      <p class="tvh">Watch on your TV</p>
+      <p class="tvt">An endless hands-free tour of planets, moons, nebulae, black holes, galaxies and nearby star systems, with something to learn at every stop. On the TV: arrows skip, OK pauses, Back leaves.</p>
+      <button type="button" id="tvCast" class="tvgo" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="8.5" rx="1.2"/><path d="M5.5 14h5M8 11.5V14"/></svg>Cast to TV</button>
+      <button type="button" id="tvHere" class="tvgo alt">Start TV mode on this screen</button>
+      <p class="tvt small">Then share this screen: in Chrome use <b>⋮ › Cast</b>; on an iPhone or Mac use <b>Screen Mirroring</b> (AirPlay). On a smart TV, open <b>cosmossian.com/?tv=1</b> in its browser.</p>
+    </div>
+    <a id="introCoffee" class="sq coffee" aria-label="Buy me a coffee" title="Buy me a coffee" href="https://buymeacoffee.com/glennkuipers" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h8v4.200a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M11 7h1.300a1.700 1.700 0 0 1 0 3.400H11"/><path d="M5.500 1.800v1.800M8.500 1.800v1.800"/></svg></a>
+    <a id="introInstall" class="sq tvbtn" href="#" role="button" aria-label="Install app" title="Install app" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg></a>
+    </div>
+  </nav>
+</div>
+<script>
+{{include js/intro.js}}
+</script>
+<canvas id="scene" aria-label="Interactive 3D view of the Milky Way, nearby stars, the Solar System and planetary surfaces"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="fade"></div>
+
+<div class="leftcol">
+<header class="titlecard glass">
+  <div class="eyebrow" style="display:none"><span class="brand">Cosmossian</span><span id="tierBadge" class="badge">Tier 1 · Orbital</span></div>
+  <h1 id="title">Solar System</h1>
+  <p id="subtitle">Real-time planetary trajectory &amp; orbital mechanics simulator</p>
+  <div class="epoch"><span class="k" id="epochK">EPOCH UTC</span><span id="epoch" class="mono">—</span></div>
+</header>
+
+<nav class="ladder glass" aria-label="Scale tiers">
+  <button type="button" class="lh fold" id="ladFold" aria-expanded="true" title="Show or hide the scale list"><span>Jump to a scale</span><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.500l3 3 3-3"/></svg></button>
+  <button data-tier="surface" title="Planet and moon close-ups"><span><span class="tn">T0</span><span class="t">Surface</span></span><span class="s mono">10³ km</span></button>
+  <button data-tier="solar" title="A star and its planets"><span><span class="tn">T1</span><span class="t">Orbital</span></span><span class="s mono">10¹ AU</span></button>
+  <button data-tier="neighborhood" title="The stars around the Sun"><span><span class="tn">T2</span><span class="t">Interstellar</span></span><span class="s mono">10² ly</span></button>
+  <button data-tier="galaxy" title="The Milky Way or another galaxy"><span><span class="tn">T3</span><span class="t">Galactic</span></span><span class="s mono">10⁵ ly</span></button>
+  <button data-tier="universe" title="Galaxies out to the edge of the observable Universe"><span><span class="tn">T4</span><span class="t">Cosmic</span></span><span class="s mono">10¹⁰ ly</span></button>
+</nav>
+
+<aside id="tele" class="tele glass" aria-live="polite">
+  <div class="tele-head"><span id="tDot" class="dot"></span><div><h2 id="tName">Earth</h2><div id="tClass" class="cls">Terrestrial planet</div></div><button type="button" class="fold gosys back" id="teleBack" hidden aria-label="Back to the whole system" title="Back to the whole system"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.500 8h-9M7 4.500L3.500 8 7 11.500"/></svg></button><button type="button" class="fold gosys" id="teleGo" hidden aria-label="Go to this star system" title="Go to this star system"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 8h9M9 4.500L12.500 8 9 11.500"/></svg></button><button type="button" class="fold" id="teleFold" aria-expanded="true" aria-controls="tGrid" title="Show or hide the details"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.500l3 3 3-3"/></svg></button></div>
+  <div class="grid" id="tGrid"></div>
+  <p id="tDesc"></p>
+  <div id="tAlt" class="alt mono" hidden><span>CAMERA ALTITUDE</span><span id="tAltV">—</span></div>
+  <div id="tChips" class="chips"></div>
+  <div id="tMore" hidden></div>
+</aside>
+</div>
+
+<div class="dock">
+  <div id="hint" role="status"></div>
+  <div class="row1">
+    <div class="searchwrap glass"><label for="search" class="vh">Search</label><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search planets, stars, galaxies…"><div id="results" role="listbox" hidden></div></div>
+    <div class="focuswrap glass" hidden><label for="focus">Focus</label><select id="focus" tabindex="-1"></select></div>
+  </div>
+  <div class="pills">
+    <button id="bCockpit" class="pill primary" type="button" title="Fly a spacecraft from the pilot's seat (C)">Fly in cockpit</button>
+    <span class="pillsep" aria-hidden="true"></span>
+    <button id="bReset" class="pill" type="button" title="Return to the standard view of this level">Reset view</button>
+    <button id="bLabels" class="pill on" type="button" aria-expanded="false" aria-controls="lblPanel" title="Choose which names and data layers are shown">Layers</button>
+    <button id="bOrbits" class="pill on" type="button" aria-pressed="true" title="Show or hide orbit lines and distance rings">Orbits</button>
+    <span class="pillsep" aria-hidden="true"></span>
+    <div class="pillsec" id="pillSec">
+    <div class="pill timepill" title="How fast simulated time runs. Slide to 0 to pause (Space)"><label for="time">Time speed</label><input id="time" type="range" min="0" max="50" step="0.5" value="1"><output id="timeOut" class="mono" for="time">1.0×</output></div>
+    <button id="bToday" class="pill" type="button" title="Jump back to today's date">Now</button>
+    <span class="pillsep" aria-hidden="true"></span>
+    <button id="bQuality" class="pill on" type="button" title="Switch between maximum detail and smoother motion">Quality: Ultra</button>
+    <button id="bExposure" class="pill on" type="button" title="How the sky is exposed: as the eye sees it, or as a camera collects it">Sky: Naked eye</button>
+    <button id="bZoom" class="pill" type="button" title="Magnify the view like binoculars or a telescope. It turns to the selected star, constellation or deep-sky object">Zoom: 1×</button>
+    <button id="bHud" class="pill" type="button" title="Hide the interface (H)">Hide interface</button>
+    <button id="bHelp" class="pill" type="button" title="How to use Cosmossian (?)">Help</button>
+    <a id="bCoffee" class="pill coffee" href="https://buymeacoffee.com/glennkuipers" target="_blank" rel="noopener noreferrer" title="Support Cosmossian"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h8v4.200a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M11 7h1.300a1.700 1.700 0 0 1 0 3.400H11"/><path d="M5.500 1.800v1.800M8.500 1.800v1.800"/></svg>Buy me a coffee</a>
+    </div>
+  </div>
+</div>
+<div id="cockpit" hidden>
+  <canvas id="hud" aria-hidden="true"></canvas>
+  <div class="ckvig"></div>
+  <div class="ckbar" id="ckBar">
+    <span id="ckSpeed" class="mono ckspd" hidden>0 km/s</span>
+    <div class="ckgrp">
+      <div class="cklever"><label class="cklab" for="ckThrottle">Throttle</label><input id="ckThrottle" type="range" min="-100" max="100" step="1" value="0" title="Engine throttle: W forward, S reverse, or scroll"><span class="mono ckval" id="ckThrTxt">0%</span></div>
+      <div class="cklever"><label class="cklab" for="ckWarp">Power</label><input id="ckWarp" type="range" min="-3" max="4" step="1" value="0" title="Engine power range: [ lower, ] higher"><span class="mono ckval" id="ckWarpTxt">×1</span></div>
+    </div>
+    <div class="ckgrp">
+      <button type="button" class="ckkey" id="ckAuto" title="Fly to the selected target"><i></i><b>Autopilot</b><kbd>T</kbd></button>
+      <button type="button" class="ckkey" id="ckStop" title="Engines off and stop"><i></i><b>Stop</b><kbd>X</kbd></button>
+    </div>
+    <div class="ckgrp">
+      <button type="button" class="ckkey" id="ckAudio" title="Cabin sound on or off"><i></i><b>Sound</b></button>
+      <button type="button" class="ckkey" id="ckCtl" title="Show the flight controls"><i></i><b>Controls</b></button>
+      <a class="ckkey coffee" id="ckCoffee" href="https://buymeacoffee.com/glennkuipers" target="_blank" rel="noopener noreferrer" title="Support Cosmossian"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h8v4.200a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M11 7h1.300a1.700 1.700 0 0 1 0 3.400H11"/><path d="M5.500 1.800v1.800M8.500 1.800v1.800"/></svg><b>Coffee</b></a>
+      <button type="button" class="ckkey exit" id="ckExit" title="Leave the cockpit"><i></i><b>Exit</b><kbd>C</kbd></button>
+    </div>
+    <span hidden><button type="button" class="ckkey" id="ckPhys" title="Gravity and real orbital mechanics"><i></i><b>Physics</b><kbd>G</kbd></button>      <button type="button" class="ckkey" id="ckOrbit" hidden title="Drop into a circular orbit here"><i></i><b>Orbit</b><kbd>O</kbd></button>      <button type="button" class="ckkey" id="ckTw" hidden title="Speed up time: comma slower, period faster"><i></i><b>Time ×1</b><kbd>, .</kbd></button><b id="ckSpeedSub"></b><b id="ckTarget"></b><b id="ckDist"></b><b id="ckEta"></b><b id="ckRegion"></b><b id="ckNear"></b><b id="ckAlt"></b></span>
+  </div>
+  <div class="ckhelp" id="ckHelp" hidden><b>Flight controls</b> W/S thrust · A/D strafe · R/F up/down · Q/E roll · drag or arrow keys to steer · Shift boost · scroll throttle · [ ] speed ×0.001–×10,000 · scroll or tap + − on the navigation screen to zoom the map, tap a name to select it · T autopilot (jumps to other star systems) · G real physics (O orbit here, , . time) · C exit · fly out of any system or galaxy to keep going<button type="button" id="ckHelpX" aria-label="Hide controls">×</button></div>
+  <canvas id="warp" aria-hidden="true"></canvas>
+  <div id="navBig" hidden role="dialog" aria-label="Navigation map"><div class="nb-box"><div class="nb-bar"><b>Navigation</b><span>Scroll or tap + − to zoom · tap a name to select it</span><button type="button" id="nbAuto">Autopilot</button><button type="button" id="nbClose" aria-label="Close the map">Close</button></div><canvas id="nbCanvas"></canvas></div></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="lblPanel" class="lblpanel glass" hidden>
+  <div class="lp-head"><label class="lp-row lp-master"><input type="checkbox" id="lfAll" checked><span>Show names</span></label><label class="lp-row" style="font-weight:400"><input type="checkbox" id="lfDeclutter"><span>Hide overlapping</span></label><span class="lp-act"><button type="button" data-set="all">All</button><button type="button" data-set="none">None</button></span></div>
+  <div class="lp-list"></div>
+</div>
+<button id="bAbout" class="infobtn" type="button" aria-label="About the data: sources and methods" title="About the data"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M8 7.300v4"/><path d="M8 4.700v.1"/></svg></button>
+<div class="zoom" role="group" aria-label="Zoom">
+  <button id="zIn" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+  <button id="zOut" type="button" aria-label="Zoom out" title="Zoom out (−)">−</button>
+</div>
+<div id="help" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet glass">
+    <div class="sheet-head"><h2 id="helpTitle">How to use Cosmossian</h2><button id="helpClose" class="pill" type="button">Close</button></div>
+    <p class="lead">One continuous map, from planet surfaces out to the edge of the observable Universe.</p>
+    <h3>Move around</h3>
+    <dl class="keys">
+      <dt>Drag</dt><dd>Rotate the view (on a phone: one finger)</dd>
+      <dt>Right-drag · Shift+drag</dt><dd>Move freely through a star system or between the stars (on a phone: two fingers). Selecting a planet or star locks onto it again.</dd>
+      <dt>W A S D · R F</dt><dd>Move forward, back and sideways · up and down (Shift: faster)</dd>
+      <dt>Scroll · + −</dt><dd>Zoom in and out (on a phone: pinch). Keep zooming past the edge to move to the next level.</dd>
+      <dt>Click</dt><dd>Select an object or its name. Click a selected star or galaxy again to fly inside.</dd>
+      <dt>Search · /</dt><dd>Type any planet, moon, star, exoplanet, galaxy or black hole and press Enter.</dd>
+    </dl>
+    <h3>Change level</h3>
+    <dl class="keys">
+      <dt>Scale list</dt><dd>T0 Surface → T1 Orbital → T2 Interstellar → T3 Galactic → T4 Cosmic. Click any level to jump there.</dd>
+      <dt>0 1 2 3 4</dt><dd>The same five levels from the keyboard (0 = Surface … 4 = Cosmic)</dd>
+      <dt>Esc</dt><dd>Leave a planet close-up or a black hole</dd>
+    </dl>
+    <h3>Time</h3>
+    <dl class="keys">
+      <dt>Time speed</dt><dd>How fast the simulated clock runs. “Now” returns to today.</dd>
+      <dt>Space</dt><dd>Pause and resume</dd>
+    </dl>
+    <h3>Cockpit</h3>
+    <dl class="keys">
+      <dt>C</dt><dd>Enter or leave the cockpit</dd>
+      <dt>W S · scroll</dt><dd>Thrust forward and back · set the throttle</dd>
+      <dt>Drag · arrows</dt><dd>Steer</dd>
+      <dt>A D · R F · Q E</dt><dd>Slide sideways · up and down · roll</dd>
+      <dt>[ ]</dt><dd>Speed range, from ×0.001 to ×10,000</dd>
+      <dt>T · X</dt><dd>Autopilot to the selected target · full stop</dd>
+      <dt>G</dt><dd>Real physics: gravity and true orbital mechanics inside a planetary system. O drops you into a circular orbit, comma and period slow down and speed up time.</dd>
+    </dl>
+  </div>
+</div>
+<div id="about" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="sheet glass">
+    <div class="sheet-head"><h2 id="aboutTitle">Sources &amp; methods</h2><button id="aboutClose" class="pill" type="button">Close</button></div>
+    <p class="lead">What in Cosmossian is measured, what is computed, and what is illustrative. Values are rounded for display.</p>
+    <h3>Computed from real data</h3>
+    <ul>
+      <li><b>Planet positions</b> from the Astronomy Engine library (Don Cross; MIT licence), which uses the VSOP87 planetary theory: good to about an arcminute. The orbit lines are drawn from the JPL Keplerian elements of E. M. Standish (“Approximate Positions of the Planets”, valid 1800–2050).</li>
+      <li><b>The Moon and Jupiter’s four large moons</b> are where they really are, from the same library, while the clock runs slowly enough to follow them. Other moons circle at their real periods from an arbitrary starting point. Moon distances are drawn compressed.</li>
+      <li><b>Axes</b>: the Sun and the planets point their north poles where the International Astronomical Union gives them, so Saturn’s rings open toward Earth as they really do. Earth’s axis follows its slow 26,000-year circle.</li>
+      <li><b>Air</b>: Earth, Mars, Venus and Titan scatter sunlight the way real atmospheres do (gas scattering blue light most, haze and dust scattering forwards), added up along each line of sight. That gives the thin blue rim from orbit, the haze over the day side, a blue sky from the ground and red sunsets. Earth’s numbers are measured values; those of Mars, Venus and Titan are set to match how they look. Light scattered more than once is left out.</li>
+      <li><b>Eclipses</b> are worked out from the true sizes and distances, not the drawn ones: the Moon’s shadow crosses Earth at the real place and time, the Moon turns copper in Earth’s shadow, and the large moons of Jupiter cast their shadows on it and pass through its shadow. Earth is treated as a sphere and light’s travel time to Jupiter is left out.</li>
+      <li><b>Planet velocity</b> from the vis-viva equation using GM☉ = 1.32712440018 × 10¹¹ km³/s².</li>
+      <li><b>Planet and moon physical data</b> (radius, period, axial tilt, rotation): NASA Planetary Fact Sheets and JPL Solar System Dynamics.</li>
+      <li><b>Star positions</b>: J2000 right ascension and declination with published distances, spectral types and luminosities (SIMBAD values).</li>
+      <li><b>Exoplanet catalogue</b>: the Open Exoplanet Catalogue (Rein 2012; MIT licence), snapshot of confirmed planets through 2023: about 5,300 planets around 3,900 stars. Missing semi-major axes are derived from Kepler's third law. Habitable-zone flag: insolation 0.36–1.1× Earth and radius ≤ 2.5 R⊕ (conservative zone after Kopparapu et al. 2013). Planets found since 2023 are not yet included.</li>
+      <li><b>Hand-curated exoplanets</b> (TRAPPIST-1, Proxima, Barnard's Star and others): orbital periods and semi-major axes from the NASA Exoplanet Archive. Where only mass is known, radius is estimated as R ≈ M<sup>0.28</sup> (Earth units) and flagged “est.”.</li>
+      <li><b>Milky Way objects</b> (black holes, remnants, nebulae, clusters) are placed by galactic longitude, latitude and distance relative to the Sun.</li>
+      <li><b>Galaxies, clusters and events</b>: RA/Dec, redshift and distances from NED/SIMBAD and discovery papers. Far objects show light-travel distance and today's comoving distance.</li>
+    </ul>
+    <h3>Real imagery</h3>
+    <ul>
+      <li><b>Earth</b>: NASA Blue Marble surface colour, NASA night-lights composite, land elevation, a water mask and a global cloud snapshot (NASA Visible Earth products, as packaged with the open-source three-globe library).</li>
+      <li><b>Moon</b>: Lunar Reconnaissance Orbiter colour mosaic with laser-altimeter elevation (NASA, as packaged with the open-source globe.gl library).</li>
+      <li><b>Mars</b>: Viking orbiter colour mosaic from the NASA 3D Resources collection.</li>
+      <li><b>Cockpit</b>: the switch panels, centre-console keypads and monitor frames are photographs of Space Shuttle Columbia's flight deck (NASA Johnson Space Center, 2001, from the NASA 3D Resources collection). The window frames and glareshield around them are modelled, and the monitors show live Cosmossian data rather than Shuttle software.</li>
+      <li><b>Nebula photographs</b>: Orion, Ring, Cat's Eye, Crab, Veil, Butterfly and Cassiopeia A: NASA/ESA Hubble (ESA/Hubble, CC BY 4.0). Pillars of Creation (Eagle) and the Cosmic Cliffs (Carina): NASA, ESA, CSA, STScI (ESA/Webb, CC BY 4.0). Horsehead, Helix, Dumbbell, Lagoon, Trifid and Omega: ESO (CC BY 4.0). Also the Bubble (NASA, ESA, Hubble Heritage Team), the Cone (NASA, ESA, ACS Science Team), the Cosmic Reef NGC 2014 (NASA, ESA, STScI), the full Carina Nebula (NASA, ESA, N. Smith and the Hubble Heritage Team), the Tarantula, the Southern Ring and NGC 346 (NASA, ESA, CSA, STScI; ESA/Webb) and Messier 78 (ESO/Igor Chekalin). Foreground stars were removed; each picture is projected into a 3D volume whose depth follows its brightness (shell nebulae are hollow), so from the starting viewpoint you see the original photograph and from anywhere else a cloud you can fly round and through.</li>
+      <li><b>8K maps for 4K recordings</b>: Earth, the Moon, Mars and Mercury use 8K maps from Solar System Scope (CC BY 4.0), based on NASA Blue Marble, LRO, Viking/MGS and MESSENGER data, colour-matched to the standard maps.</li>
+      <li><b>Asteroid shapes</b>: Bennu, Eros, Itokawa, Vesta and Kleopatra are drawn from NASA 3D Resources shape models (public domain), simplified for the web. Pluto wears the New Horizons map and is joined by Charon (true sizes, drawn closer than they really are); Ceres, Eris, Haumea, Makemake and the other dwarf planets are drawn as globes in their known colours (their true surfaces have never been imaged). Other small bodies stay as dots because their shape is not known.</li>
+      <li><b>Other planets and moons</b>: Io, Europa, Ganymede, Callisto, Phobos, Deimos, Titania, Oberon and the Venus radar surface are spacecraft mosaics from the NASA 3D Resources collection (Galileo, Voyager, Viking, Magellan). Mercury, Venus’s cloud tops, Uranus, Enceladus and Triton are spacecraft-based maps distributed with the Stellarium planetarium (Oleg Pluton, CC BY 4.0; NASA/JPL and the Cassini imaging team). Where a spacecraft never photographed part of a moon (Callisto, Titania, Oberon), that part is generated. Titan stays generated because its haze hides the surface. Jupiter, Saturn and Neptune use 4,096-pixel true-colour maps by Askaniy Anpilogov, built from NASA/JPL-Caltech, Cassini, Juno and Voyager data and Björn Jónsson’s mosaics (CC BY 3.0, as distributed with Celestia).</li>
+      <li><b>Nebulae you can fly into</b>: built as glowing volumes from each nebula’s class: hydrogen glows red, oxygen teal, dust blocks light, and the hot stars inside light the gas. Colours and shapes follow the real objects (for example the Ring’s shell, the Eagle’s pillars, the Veil’s filaments), but the 3D structure is a physical model, not a photograph or a measured map.</li>
+      <li><b>The sky</b>: 15,696 real stars down to magnitude 7, with distances, colours and Hipparcos / Henry Draper numbers, from the HYG database v4.1 (David Nash, astronexus; CC BY-SA 4.0). Each star is placed in three dimensions, so the sky seen from another star’s system is redrawn from there. The sky’s equator is tilted 23.4° to the plane of the planets’ orbits, as it really is.</li>
+      <li><b>Constellations</b>: the 88 constellations and their line figures from Stellarium’s “modern” sky culture (CC BY-SA 4.0).</li>
+      <li><b>Deep-sky objects</b>: 760 objects, the Messier list and the brighter NGC and IC objects, from the astronexus deep-sky collection built on the NGC/IC project (CC BY-SA 4.0). They are marked in Earth’s sky only.</li>
+      <li><b>Sky brightness, the Milky Way and deep-sky light</b>: stars are drawn at their real brightness ratios (a factor 2.512 per magnitude) under one exposure, which you choose: naked eye, camera or long exposure. The Milky Way is NASA’s Deep Star Map 2020 (NASA/Goddard Space Flight Center Scientific Visualization Studio; Gaia DR2: ESA/Gaia/DPAC): the summed light of 1.7 billion measured stars. Galaxies, globular clusters and nebulae glow where they are, at their true size and at the brightness their catalogue magnitude gives. Their shapes are models, not photographs; the tilt and position angle of the larger galaxies are real. The Magellanic Clouds come from the star map itself.</li>
+      <li><b>Asteroids, comets and dwarf planets</b>: 476 notable bodies with orbital elements from the Minor Planet Center and JPL, as distributed with Stellarium (2026 elements), moved along their true ellipses, parabolas or hyperbolas. This is not the full catalogue of about 1.4 million known asteroids; the grey belt behind them is illustrative.</li>
+      <li><b>Meteor showers</b>: 43 showers from the International Meteor Organization working list (via Stellarium): dates, peak rates, speeds, radiants and parent bodies, drawn on the stretch of Earth’s orbit where each is active.</li>
+      <li><b>Satellites and space debris</b>: 33,333 tracked objects from the public US Space Force catalogue (elements of March 2026, as packaged by the open-source KeepTrack project). Each is moved along its orbit from those elements, including the slow twist caused by Earth’s bulge. Positions drift from reality as the elements age, and objects smaller than about 10 cm are not tracked at all.</li>
+      <li><b>Meteorite landings</b>: 32,186 located entries from the Meteoritical Society’s database (NASA open-data copy, through 2013).</li>
+      <li>These maps resolve features down to roughly 10 km (Earth, Moon) and 20 km (Mars). Closer than that, the app adds generated detail on top, so small craters, hills and waves near the ground are illustrative. If the image files cannot load, a fully generated surface is shown instead.</li>
+    </ul>
+    <h3>Not to scale</h3>
+    <ul>
+      <li>Planet orbits use r<sup>0.6</sup> compression; stars and galaxies use logarithmic distance. Body sizes are exaggerated so they remain visible.</li>
+      <li>Satellites and debris are drawn at their true distance relative to Earth’s size, while the Moon’s orbit is compressed, so the outer satellite ring appears beyond the Moon outside the cockpit. Inside the cockpit everything is at true scale.</li>
+      <li>Moon orbits are drawn at multiples of the planet's radius; time-dilated motion is capped to stay legible.</li>
+    </ul>
+    <h3>Illustrative</h3>
+    <ul>
+      <li>Every other surface (the other planets and moons, exoplanets, stars) is procedural and generated on the GPU. Those are not maps; surfaces of exoplanets are unknown.</li>
+      <li>Galaxy shapes beyond the Milky Way are generated from their Hubble type and size. The cosmic web and the CMB pattern are illustrative, not survey or Planck data.</li>
+    </ul>
+    <p class="fine">Cockpit speeds are converted back to physical units through each view's distance mapping, so they are approximate; faster-than-light travel is a simulation convenience. Inside a planetary system the cockpit switches to true sizes and distances; the target camera is a simulated long lens. With Real physics on, the ship obeys Newtonian gravity from the star, planets and moons at their real masses (masses of exoplanets and their stars are estimated from radius); there is no atmosphere or drag, and the moons’ positions along their orbits are not from an ephemeris.</p>
+    <p class="fine">Built with Three.js r187. Report a data correction to the page owner.</p>
+  </div>
+</div>
+
+<script type="application/json" id="smallbodies">{{include data/smallbodies.json}}</script>
+<script type="application/json" id="showers">{{include data/showers.json}}</script>
+<script type="application/json" id="iss">{{include data/iss.json}}</script>
+<script type="application/json" id="space">null</script>
+<script type="application/json" id="craft">null</script>
+<script type="application/json" id="livemeta">{}</script>
+<script type="application/json" id="exocat">{{include data/exocat.json}}</script>
+<script src="/lib/three/three.bundle.js"></script>
+<script src="/lib/three/post/CopyShader.js"></script>
+<script src="/lib/three/post/LuminosityHighPassShader.js"></script>
+<script src="/lib/three/post/EffectComposer.js"></script>
+<script src="/lib/three/post/UnrealBloomPass.js"></script>
+<script src="/lib/astronomy/astronomy.browser.min.js"></script>
+
+<script>
+{{include js/00-core.js}}
+{{include js/01-renderer.js}}
+{{include js/02-post.js}}
+{{include js/03-glsl.js}}
+{{include js/04-textures.js}}
+{{include js/05-starfield.js}}
+{{include js/06-labels.js}}
+{{include js/07-galaxy.js}}
+{{include js/08-universe.js}}
+{{include js/09-black-hole.js}}
+{{include js/10-nebulae.js}}
+{{include js/11-neighborhood.js}}
+{{include js/12-solar-system.js}}
+{{include js/13-real-data-layers.js}}
+{{include js/14-ephemeris.js}}
+{{include js/15-camera.js}}
+{{include js/16-tiers.js}}
+{{include js/17-selection.js}}
+{{include js/18-focus-dropdown.js}}
+{{include js/19-input.js}}
+{{include js/20-real-sky.js}}
+{{include js/21-sky-exposure.js}}
+{{include js/22-cockpit.js}}
+{{include js/23-flight-physics.js}}
+{{include js/24-true-scale.js}}
+{{include js/25-audio.js}}
+{{include js/26-interface.js}}
+{{include js/27-tv-mode.js}}
+{{include js/28-frame-loop.js}}
+</script>
+
+</html>

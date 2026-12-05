@@ -8,6 +8,12 @@ routes = [
   { pattern = "www.cosmossian.com", custom_domain = true }
 ]
 
+# public/index.html is built from the parts in app/ before every "wrangler dev" and "wrangler deploy"
+# (and again while "wrangler dev" runs, whenever a file in app/ changes)
+[build]
+command = "node tools/build.mjs"
+watch_dir = "app"
+
 # the app and its data, images and textures
 # public/_headers adds the security headers to every file served straight from here
 [assets]
