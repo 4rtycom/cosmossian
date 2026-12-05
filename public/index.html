@@ -401,7 +401,7 @@ body.cockpit .infobtn{display:none}
 }
 
 /* ---------- icon rail on the right: one panel, every action except search and time; folds to the essentials ---------- */
-.rail{--rb:clamp(30px,calc((100vh - var(--lad-h,220px) - 150px)/13.5),40px);position:fixed;right:var(--gut-r);bottom:var(--gut-b);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.rail{--rb:clamp(26px,calc((100vh - var(--lad-h,220px) - 150px)/15.5),40px);position:fixed;right:var(--gut-r);bottom:var(--gut-b);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .rail .ric{position:relative;flex:none;box-sizing:border-box;width:var(--rb);height:var(--rb);margin:0;padding:0;border-radius:11px;display:flex;align-items:center;justify-content:center;line-height:0;font-size:0;cursor:pointer;text-decoration:none;color:#c3cedd;background:transparent;border:1px solid transparent;transition:color .18s,background .18s,border-color .18s;touch-action:manipulation}
 .rail .ric[style*="--ic"]::after{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .rail .ric svg{width:17px;height:17px;display:block;flex:none}
@@ -686,6 +686,8 @@ body.cockpit .rail{display:none}
     <button id="bToday" class="pill" type="button" title="Jump back to today's date">Now</button>
     <span class="pillsep" aria-hidden="true"></span>
     <button id="bQuality" class="pill on" type="button" title="Switch between maximum detail and smoother motion">Quality: Ultra</button>
+    <button id="bExposure" class="pill on" type="button" title="How the sky is exposed: as the eye sees it, or as a camera collects it">Sky: Naked eye</button>
+    <button id="bZoom" class="pill" type="button" title="Magnify the view like binoculars or a telescope. It turns to the selected star, constellation or deep-sky object">Zoom: 1×</button>
     <button id="bHud" class="pill" type="button" title="Hide the interface (H)">Hide interface</button>
     <button id="bHelp" class="pill" type="button" title="How to use Cosmossian (?)">Help</button>
     <a id="bCoffee" class="pill coffee" href="https://buymeacoffee.com/glennkuipers" target="_blank" rel="noopener noreferrer" title="Support Cosmossian"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h8v4.200a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M11 7h1.300a1.700 1.700 0 0 1 0 3.400H11"/><path d="M5.500 1.800v1.800M8.500 1.800v1.800"/></svg>Buy me a coffee</a>
@@ -792,6 +794,7 @@ body.cockpit .rail{display:none}
       <li><b>The sky</b>: 15,696 real stars down to magnitude 7, with distances, colours and Hipparcos / Henry Draper numbers, from the HYG database v4.1 (David Nash, astronexus; CC BY-SA 4.0). Each star is placed in three dimensions, so the sky seen from another star’s system is redrawn from there. In this app the sky’s equator is laid along the plane of the planets’ orbits; in reality the two are tilted by 23.4°.</li>
       <li><b>Constellations</b>: the 88 constellations and their line figures from Stellarium’s “modern” sky culture (CC BY-SA 4.0).</li>
       <li><b>Deep-sky objects</b>: 760 objects, the Messier list and the brighter NGC and IC objects, from the astronexus deep-sky collection built on the NGC/IC project (CC BY-SA 4.0). They are marked in Earth’s sky only.</li>
+      <li><b>Sky brightness, the Milky Way and deep-sky light</b>: stars are drawn at their real brightness ratios (a factor 2.512 per magnitude) under one exposure, which you choose: naked eye, camera or long exposure. The Milky Way is NASA’s Deep Star Map 2020 (NASA/Goddard Space Flight Center Scientific Visualization Studio; Gaia DR2: ESA/Gaia/DPAC): the summed light of 1.7 billion measured stars. Galaxies, globular clusters and nebulae glow where they are, at their true size and at the brightness their catalogue magnitude gives. Their shapes are models, not photographs; the tilt and position angle of the larger galaxies are real. The Magellanic Clouds come from the star map itself.</li>
       <li><b>Asteroids, comets and dwarf planets</b>: 476 notable bodies with orbital elements from the Minor Planet Center and JPL, as distributed with Stellarium (2026 elements), moved along their true ellipses, parabolas or hyperbolas. This is not the full catalogue of about 1.4 million known asteroids; the grey belt behind them is illustrative.</li>
       <li><b>Meteor showers</b>: 43 showers from the International Meteor Organization working list (via Stellarium): dates, peak rates, speeds, radiants and parent bodies, drawn on the stretch of Earth’s orbit where each is active.</li>
       <li><b>Satellites and space debris</b>: 33,333 tracked objects from the public US Space Force catalogue (elements of March 2026, as packaged by the open-source KeepTrack project). Each is moved along its orbit from those elements, including the slow twist caused by Earth’s bulge. Positions drift from reality as the elements age, and objects smaller than about 10 cm are not tracked at all.</li>
@@ -870,6 +873,8 @@ addEventListener('resize',resize);resize();
     bOrbits:['Orbits','<circle cx="8" cy="8" r="1.700"/><ellipse cx="8" cy="8" rx="6.600" ry="3" transform="rotate(-25 8 8)"/>'],
     bToday:['Jump to today','<circle cx="8" cy="8" r="6.300"/><path d="M8 4.500v3.700l2.400 1.400"/>'],
     bQuality:['Quality','<path d="M8 1.500l1.700 4.800 4.800 1.700-4.800 1.700-1.700 4.800-1.700-4.800-4.800-1.700 4.800-1.700z"/>'],
+    bZoom:['Telescope zoom','<circle cx="7" cy="7" r="4.300"/><path d="M10.200 10.200L14 14M5.200 7h3.600M7 5.200v3.600"/>'],
+    bExposure:['Sky exposure','<circle cx="8" cy="8" r="6.300"/><circle cx="8" cy="8" r="2.400"/><path d="M8 1.700v3.900M13.500 5l-3.400 1.900M13.500 11l-3.400-1.900M8 14.300v-3.900M2.500 11l3.400-1.900M2.500 5l3.400 1.900"/>'],
     bHud:['Hide interface (H)','<path d="M2 5.500V2h3.500M10.500 2H14v3.500M14 10.500V14h-3.500M5.500 14H2v-3.500"/>'],
     bHelp:['Help','<circle cx="8" cy="8" r="6.500"/><path d="M6.300 6.300a1.800 1.800 0 1 1 2.600 1.600c-.6.300-.9.700-.9 1.400"/><path d="M8 11.700v.1"/>']};
   const rail=document.createElement('nav');rail.className='rail';rail.setAttribute('aria-label','Actions');
@@ -878,7 +883,7 @@ addEventListener('resize',resize);resize();
   // top to bottom: fly, zoom, view tools, help and support, then the fold key
   add(q('#bCockpit'),...IC.bCockpit);div();
   [['#zIn','Zoom in','<path d="M8 3v10M3 8h10"/>'],['#zOut','Zoom out','<path d="M3 8h10"/>']].forEach(([s,t,ic])=>{const e=q(s);if(e){add(e,t,ic);}});div(true);
-  ['bReset','bLabels','bOrbits','bToday','bQuality','bHud'].forEach(id=>add(q('#'+id),IC[id][0],IC[id][1],true));div(true);
+  ['bReset','bLabels','bOrbits','bToday','bQuality','bExposure','bZoom','bHud'].forEach(id=>add(q('#'+id),IC[id][0],IC[id][1],true));div(true);
   {const hb=document.createElement('button');hb.type='button';hb.id='bHome';hb.addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}location.reload();});
     add(hb,'Back to the title screen','<path d="M2.500 7.500L8 3l5.500 4.500"/><path d="M4 6.500V13h3V9.500h2V13h3V6.500"/>',true);}
   add(q('#bHelp'),IC.bHelp[0],IC.bHelp[1],true);add(q('#bCoffee'),'Buy me a coffee',null,true);add(q('#bAbout'),'About the data',null,true);div();
@@ -3513,7 +3518,7 @@ canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const
   if(CK.on){if(CK.handoff<=0){if(!CK.auto){CK.ship.rotateY(-dx*0.0024);CK.ship.rotateX(-dy*0.0024);}}return;}
   if(p.pan&&freeTier()){panBy(dx,dy);return;}
   const R=C.focus?C.focus.R:0;const f=R>0?clamp(C.alt/(R+C.alt)*1.1,0.00005,1):1;
-  C.gTh-=dx*0.005*f;C.gPh=clamp(C.gPh-dy*0.005*f,0.03,Math.PI-0.03);});
+  {const z=camera.fov/50;C.gTh-=dx*0.005*f*z;C.gPh=clamp(C.gPh-dy*0.005*f*z,0.03,Math.PI-0.03);}});
 function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;
   if(ptrs.size===0){canvas.classList.remove('dragging');if(downAt&&!downAt.moved&&performance.now()-downAt.t<600){const L=fading?null:labelAt(e.clientX,e.clientY);if(L)handlePick(L.pick);else pick(e.clientX,e.clientY);}downAt=null;}}
 canvas.addEventListener('pointermove',e=>{if(CK.on&&!ptrs.size)canvas.style.cursor=navHit(e)?'pointer':'';});canvas.addEventListener('pointerup',endPtr);canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('dblclick',()=>{if(CK.on){CK.hy=0;CK.hp=0;}});canvas.addEventListener('pointercancel',endPtr);
@@ -3627,6 +3632,7 @@ await yieldUI();
    · 760 deep-sky objects: the Messier list and the brighter NGC/IC objects (astronexus collection, CC BY-SA 4.0)
    Stars are placed in 3D, so from another star's system the sky and the constellations really are distorted. */
 const SKY={ready:false,on:false,R:4200,host:null,st:null,cons:null,dso:null,hipIx:{},conName:{}};
+const U_SKYE={value:1},U_SKYSAT={value:0.3}; // sky exposure (1 = the dark-adapted eye) and colour saturation (the eye sees faint light without colour)
 const realSky=new THREE.Group();realSky.visible=false;scene.add(realSky);
 const MESSIER={'M 1':'Crab Nebula','M 8':'Lagoon Nebula','M 11':'Wild Duck Cluster','M 13':'Great Hercules Cluster','M 16':'Eagle Nebula','M 17':'Omega Nebula','M 20':'Trifid Nebula','M 27':'Dumbbell Nebula','M 31':'Andromeda Galaxy','M 33':'Triangulum Galaxy','M 42':'Orion Nebula','M 44':'Beehive Cluster','M 45':'Pleiades','M 51':'Whirlpool Galaxy','M 57':'Ring Nebula','M 63':'Sunflower Galaxy','M 64':'Black Eye Galaxy','M 81':'Bode’s Galaxy','M 82':'Cigar Galaxy','M 83':'Southern Pinwheel','M 87':'Virgo A','M 97':'Owl Nebula','M 101':'Pinwheel Galaxy','M 104':'Sombrero Galaxy'};
 const DSO_T={OC:'Open star cluster',GC:'Globular star cluster',Gxy:'Galaxy',Neb:'Nebula',PN:'Planetary nebula','OC+Neb':'Star cluster with nebula',SNR:'Supernova remnant',GxyCld:'Star cloud in a galaxy',DN:'Dark nebula',Ast:'Star pattern','*':'Star','**':'Double star',NF:'Not found'};
@@ -3642,20 +3648,25 @@ function loadRealSky(){const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u
     // stars
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aCol',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aMag',new THREE.BufferAttribute(new Float32Array(n),1));
     for(let i=0;i<n;i++){const c=bvRGB(st.ci[i]/100);g.attributes.aCol.setXYZ(i,c[0],c[1],c[2]);}
-    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uPR:{value:1},uFade:{value:1},uAd:{value:0}},
-      vertexShader:`attribute vec3 aCol;attribute float aMag;uniform float uPR,uFade,uAd;varying vec3 vC;varying float vA;
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uPR:{value:1},uFade:{value:1},uAd:{value:0},uExp:U_SKYE},
+      // Real brightness: a star's light follows its magnitude exactly (a factor 2.512 per magnitude), times the sky exposure.
+      // vF is that light in units where 1 fills the centre of the star's image; brighter stars overflow into a wider image, as in an eye or a camera.
+      vertexShader:`attribute vec3 aCol;attribute float aMag;uniform float uPR,uFade,uAd,uExp;varying vec3 vC;varying float vF,vS;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
- gl_PointSize=clamp(7.0*pow(10.,-0.098*(aMag+1.5)),1.6,8.5)*uPR;
- vA=clamp(pow(10.,-0.16*(aMag-5.6)),0.2,1.)*uFade*(1.-uAd*clamp(0.30+0.14*(aMag+1.5),0.,1.));vC=aCol;
+ float f=0.12*uExp*pow(10.,-0.4*(aMag-6.5))*uFade*(1.-uAd*clamp(0.30+0.14*(aMag+1.5),0.,1.));
+ float rad=clamp(sqrt(pow(1.2*f,0.6667)+1.5),1.,22.);vF=f;vS=2.*rad;gl_PointSize=vS*uPR;vC=aCol;
 #include <logdepthbuf_vertex>
+ if(f<0.015)gl_Position=vec4(2.,2.,2.,1.);
 }`,
-      fragmentShader:`varying vec3 vC;varying float vA;
+      fragmentShader:`varying vec3 vC;varying float vF,vS;
 #include <logdepthbuf_pars_fragment>
 void main(){
 #include <logdepthbuf_fragment>
-vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.;if(r>1.)discard;float k=exp(-r*3.2);gl_FragColor=vec4(vC*(0.7+0.6*k),vA*(0.25+0.75*k));}`});
+vec2 d=gl_PointCoord-0.5;float r=length(d)*2.;if(r>1.)discard;float rr=r*0.5*vS;
+float I=vF*(exp(-rr*rr/1.2)+0.012/pow(1.+rr*rr,1.5))*(1.-r*r);
+gl_FragColor=vec4(mix(vC,vec3(1.),0.8*smoothstep(1.5,12.,I)),min(I,1.));}`});
     m.extensions={fragDepth:true};SKY.pts=new THREE.Points(g,m);SKY.pts.frustumCulled=false;SKY.pts.layers.set(1);realSky.add(SKY.pts);
     // constellation figures
     let segs=0;cons.c.forEach(c=>c.l.forEach(l=>segs+=Math.max(0,l.length-1)));
@@ -3679,6 +3690,7 @@ void main(){
 #include <logdepthbuf_fragment>
 vec2 d=gl_PointCoord-0.5;float r=length(d)*2.;if(r>1.)discard;float ring=smoothstep(0.55,0.7,r)*smoothstep(1.,0.85,r);gl_FragColor=vec4(vC,vA*(ring+0.22*(1.-r)));}`});
     m2.extensions={fragDepth:true};SKY.dpts=new THREE.Points(dg,m2);SKY.dpts.frustumCulled=false;SKY.dpts.layers.set(1);realSky.add(SKY.dpts);
+    buildDeepSkyLight(dso.o);
     dso.o.forEach((o,i)=>{if(o[5]&&o[5][0]==='M'&&(MESSIER[o[5]]||(o[3]!=null&&o[3]<=6.2))){o.a=new THREE.Object3D();o.a.position.copy(o.d);realSky.add(o.a);o.L=addLabel(MESSIER[o[5]]?MESSIER[o[5]]+' <i style="opacity:.6;font-style:normal">'+o[5].replace(' ','')+'</i>':o[5].replace(' ',''),o.a,'dso',()=>SKY.on&&!CK.on&&active==='sol','','deepsky');o.L.pick={type:'dso',key:i};}});
     // the selected constellation is redrawn in white, with its stars glowing at the joints
     {const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(120*6),3));hg.setDrawRange(0,0);
@@ -3738,7 +3750,115 @@ function placeGaia(){if(!GAIA.pts)return;const P=GAIA.pts.geometry.attributes.po
     if(hostLy&&d>0){x=x*d-hx;y=y*d-hy;z=z*d-hz;const d2=Math.max(Math.hypot(x,y,z),1e-4);x/=d2;y/=d2;z/=d2;m+=5*Math.log10(d2/d);}
     P[i*3]=x*R;P[i*3+1]=y*R;P[i*3+2]=z*R;M[i]=m;}
   GAIA.pts.geometry.attributes.position.needsUpdate=true;GAIA.pts.geometry.attributes.aMag.needsUpdate=true;}
-function updateRealSky(ad,day){if(!SKY.ready)return;const on=tier==='solar'||tier==='exo'||tier==='surface';SKY.on=on;realSky.visible=on;if(!on)return;
+/* ================= SKY EXPOSURE, THE REAL MILKY WAY AND DEEP-SKY LIGHT AT TRUE SIZE =================
+   One exposure value drives everything on the sky, so stars, the Milky Way and the galaxies keep their real brightness ratios:
+   · Naked eye: stars to about magnitude 6.5, the Milky Way a pale band, Andromeda a small faint smudge. Faint light has no colour, as for the eye.
+   · Camera and Long exposure: 5 and 20 times more light, in colour. Fainter stars appear and Andromeda grows to its full 3 degrees.
+   The Milky Way is NASA's Deep Star Map 2020 (NASA/Goddard Space Flight Center Scientific Visualization Studio; Gaia DR2: ESA/Gaia/DPAC):
+   the summed light of 1.7 billion measured stars, without the bright ones, which are drawn one by one above it.
+   Deep-sky objects are drawn where they are, as large as they are and as bright as their catalogue magnitude says. Their shape is a
+   model (bulge and disk, cluster, cloud or shell), not a photograph; axis ratio and position angle are real for the galaxies in DSO_SHAPE. */
+const SKYX={mode:'eye',modes:{eye:{E:1,sat:0.3,name:'Naked eye',tip:'Naked eye: the sky as dark-adapted eyes see it from space'},camera:{E:5,sat:1,name:'Camera',tip:'Camera: 5 times more light, in colour'},long:{E:20,sat:1,name:'Long exposure',tip:'Long exposure: 20 times more light. Faint galaxies show their full size'}},order:['eye','camera','long']};
+try{const m=localStorage.getItem('cl-skyx');if(SKYX.modes[m])SKYX.mode=m;}catch(e){}
+function setSkyMode(m,quiet){if(!SKYX.modes[m])return;SKYX.mode=m;try{localStorage.setItem('cl-skyx',m);}catch(e){}
+  const b=$('#bExposure');if(b){b.textContent='Sky: '+SKYX.modes[m].name;b.dataset.tip=b.textContent;b.classList.toggle('on',m!=='eye');}
+  if(!quiet)toast(SKYX.modes[m].tip,2600);}
+{const b=$('#bExposure');if(b)b.addEventListener('click',()=>setSkyMode(SKYX.order[(SKYX.order.indexOf(SKYX.mode)+1)%SKYX.order.length]));}
+setSkyMode(SKYX.mode,true);U_SKYE.value=SKYX.modes[SKYX.mode].E;U_SKYSAT.value=SKYX.modes[SKYX.mode].sat;
+// ---- the Milky Way: an inside-out sphere just behind the stars
+const MWSKY={state:0,mesh:null,fade:{value:1},bias:{value:0},w:4096};
+function loadMilkyWay(){if(MWSKY.state)return;MWSKY.state=1;
+  const big=(window.__uhdW||(quality==='ultra'&&matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches))&&renderer.capabilities.maxTextureSize>=8192;
+  new THREE.TextureLoader().load('tex/sky/milkyway_'+(big?'8k':'4k')+'.webp',t=>{
+    t.wrapS=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    // the file stores brightness to the power 1/2.4 so the faint parts keep their steps in 8 bits; 2.0 sets the bright star clouds of
+    // Scutum and Sagittarius (about 21 magnitudes per square arcsecond) to a pale, clearly visible grey at the eye's exposure
+    const m=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{tM:{value:t},uExp:U_SKYE,uSat:U_SKYSAT,uFade:MWSKY.fade,uBias:MWSKY.bias},
+      vertexShader:`varying vec2 vUv;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main(){vUv=vec2(1.-uv.x,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader:`uniform sampler2D tM;uniform float uExp,uSat,uFade,uBias;varying vec2 vUv;
+#include <logdepthbuf_pars_fragment>
+void main(){
+#include <logdepthbuf_fragment>
+vec3 c=pow(texture2D(tM,vUv,uBias).rgb,vec3(2.4))*2.0*uExp;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat)/(1.+l);
+float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
+gl_FragColor=vec4(max(c*uFade+g*0.004,0.),1.);}`});
+    m.extensions={fragDepth:true};
+    // texture centre is right ascension 0 h, right ascension grows to the left: the sphere's own texture coordinates, mirrored
+    MWSKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(SKY.R*1.004,64,32),m);MWSKY.mesh.frustumCulled=false;MWSKY.mesh.layers.set(1);MWSKY.mesh.renderOrder=-6;realSky.add(MWSKY.mesh);MWSKY.w=t.image.width||4096;MWSKY.state=2;
+  },undefined,()=>{MWSKY.state=3;console.warn('Milky Way map not loaded');});}
+// ---- deep-sky light at true size
+// galaxy: [minor/major axis ratio, position angle of the major axis in degrees from north through east, bulge strength]
+const DSO_SHAPE={'M 31':[0.32,35,2.5],'M 33':[0.59,23,0.3],'M 110':[0.5,170,1],'M 32':[0.75,170,3],'M 81':[0.52,157,2.5],'M 82':[0.38,65,0.8],'M 101':[0.93,0,0.6],'M 51':[0.62,163,1.5],
+  'M 104':[0.45,90,4],'M 83':[0.9,0,1.2],'M 106':[0.39,150,1.5],'M 63':[0.56,105,1.5],'M 64':[0.54,115,2],'M 65':[0.3,174,1.5],'M 66':[0.45,173,1.5],'M 74':[0.9,0,0.8],'M 77':[0.85,70,3],
+  'M 87':[0.8,155,3],'M 94':[0.85,105,3],'NGC 253':[0.25,52,1],'NGC 55':[0.18,108,0.3],'NGC 300':[0.7,111,0.3],'NGC 4565':[0.13,136,1.5],'NGC 891':[0.19,22,1],'NGC 2403':[0.56,127,0.4],
+  'NGC 5128':[0.78,35,3],'NGC 4631':[0.18,86,0.5],'NGC 7331':[0.36,171,2],'NGC 4945':[0.19,43,0.6],'NGC 6822':[0.87,5,0.2],'NGC 247':[0.32,174,0.3],'NGC 7793':[0.68,98,0.5],'NGC 2903':[0.48,17,1.5]};
+const DSL={mesh:null,fade:{value:1},sol:{value:1}};
+function buildDeepSkyLight(list){
+  const TY={Gxy:0,GC:1,Neb:2,'OC+Neb':2,'':2,SNR:3,PN:3},COL={0:[1,.9,.76],1:[1,.92,.74],2:[1,.5,.6],3:[.5,1,.86]};
+  const items=[];list.forEach(o=>{const ty=TY[o[2]];if(ty==null||!o[7]||o[3]==null)return;
+    if(/Magellanic/.test(o[4]||''))return; // the Clouds are already in the Milky Way map, star by star
+    const sh=ty===0?(DSO_SHAPE[o[5]]||DSO_SHAPE[o[6]]||[1,0,1.5]):[1,0,ty===2?3:1];
+    const a0=o[7]/2,a=Math.max(a0,4),q=Math.max(sh[0],Math.min(1,4/a)),b=a*q; // semi-axes in arcminutes; nothing is drawn smaller than a few pixels
+    // light under each profile for unit semi-axes (see the fragment shader), so the total matches the catalogue magnitude
+    const integ=ty===0?TAU*(1/(3.2*3.2)+sh[2]/(18*18)):ty===1?0.183:ty===2?Math.PI/2.2+sh[2]*Math.PI/40:1.84;
+    // 10800: an extended glow of 21 mag per square arcsecond shows as the same pale grey as the Milky Way. 250 square arcminutes is about the
+    // patch of sky over which the dark-adapted eye adds light up, so that a compact object is no brighter than a star of its magnitude.
+    const I=10800*Math.pow(10,-0.4*o[3])/(a*b*integ+250);
+    items.push({o,ty,a,b,pa:sh[1]*DEG,k:sh[2],I});});
+  const n=items.length,pos=new Float32Array(n*12),uv=new Float32Array(n*8),col=new Float32Array(n*12),par=new Float32Array(n*16),idx=new Uint16Array(n*6),R=SKY.R*0.9985,X=1.6,AM=Math.PI/10800;
+  const N=new V3(),E=new V3(),A=new V3(),B=new V3(),P=new V3(),Y=new V3(0,1,0);
+  items.forEach((it,i)=>{const o=it.o,d=catDir(o[0],o[1]),ra=o[0]*DEG;
+    N.copy(Y).addScaledVector(d,-d.y).normalize();E.set(-Math.sin(ra),0,-Math.cos(ra));
+    A.copy(N).multiplyScalar(Math.cos(it.pa)).addScaledVector(E,Math.sin(it.pa));B.copy(E).multiplyScalar(Math.cos(it.pa)).addScaledVector(N,-Math.sin(it.pa));
+    const c=COL[it.ty];[[-1,-1],[1,-1],[1,1],[-1,1]].forEach((cn,j)=>{const v=i*4+j;
+      P.copy(d).addScaledVector(A,cn[0]*X*it.a*AM).addScaledVector(B,cn[1]*X*it.b*AM).multiplyScalar(R);pos.set([P.x,P.y,P.z],v*3);
+      uv.set([cn[0]*X,cn[1]*X],v*2);col.set(c,v*3);par.set([it.I,it.ty,it.k,it.ty===0?1:0],v*4);});
+    idx.set([i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3],i*6);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('aCol',new THREE.BufferAttribute(col,3));g.setAttribute('aPar',new THREE.BufferAttribute(par,4));g.setIndex(new THREE.BufferAttribute(idx,1));
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uExp:U_SKYE,uSat:U_SKYSAT,uFade:DSL.fade,uSol:DSL.sol},
+    vertexShader:`attribute vec3 aCol;attribute vec4 aPar;uniform float uSol;varying vec2 vP;varying vec3 vC;varying vec3 vPar;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main(){vP=uv;vC=aCol;vPar=aPar.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+ if(aPar.w<0.5&&uSol<0.5)gl_Position=vec4(2.,2.,2.,1.); // clusters and nebulae lie inside the Milky Way: from another star they are elsewhere on the sky
+}`,
+    fragmentShader:`uniform float uExp,uSat,uFade;varying vec2 vP;varying vec3 vC;varying vec3 vPar;
+#include <logdepthbuf_pars_fragment>
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+void main(){
+#include <logdepthbuf_fragment>
+float r=length(vP),t=vPar.y,p;
+if(t<0.5)p=exp(-3.2*r)+vPar.z*exp(-18.*r);                       // galaxy: disk and bulge
+else if(t<1.5)p=pow(1.+r*r/0.0324,-1.5);                          // globular cluster
+else if(t<2.5)p=exp(-2.2*r*r)*(0.55+0.9*n2(vP*3.+vPar.x*91.))+vPar.z*exp(-40.*r*r); // gas cloud with a bright heart
+else p=exp(-pow((r-0.55)/0.25,2.))+0.4*exp(-4.*r*r);              // shell: planetary nebula or supernova remnant
+float I=vPar.x*p*uExp*smoothstep(1.6,1.15,r)*uFade;
+vec3 c=mix(vec3(1.),vC,uSat)*I;gl_FragColor=vec4(c/(1.+I),1.);}`});
+  m.extensions={fragDepth:true};DSL.mesh=new THREE.Mesh(g,m);DSL.mesh.frustumCulled=false;DSL.mesh.layers.set(1);DSL.mesh.renderOrder=-5;realSky.add(DSL.mesh);DSL.n=n;}
+// ---- telescope zoom: narrows the field of view (50 degrees, then 16, then 5) and turns to the selected sky object
+const SKYZ={i:0,fov:[50,16,5],name:['1\u00d7','3\u00d7','10\u00d7']};
+function skyLookAt(s){if(!s||!SKY.ready||!(s.type==='hyg'||s.type==='dso'||s.type==='con'))return false;
+  const d=new V3();if(s.type==='con')d.copy(SKY.cons[s.key].o.position);else{const p=skyPt(s);d.set(p[0],p[1],p[2]);}
+  d.normalize().applyQuaternion(realSky.quaternion);const th=Math.atan2(-d.x,-d.z);
+  C.gTh=C.th+Math.atan2(Math.sin(th-C.th),Math.cos(th-C.th));C.gPh=clamp(Math.acos(clamp(-d.y,-1,1)),0.03,Math.PI-0.03);return true;}
+function setSkyZoom(i,quiet){SKYZ.i=i;const b=$('#bZoom');if(b){b.textContent='Zoom: '+SKYZ.name[i];b.dataset.tip=b.textContent;b.classList.toggle('on',i>0);}
+  const aimed=i>0&&skyLookAt(selected);if(!quiet)toast(i===0?'Normal view':'Magnified '+SKYZ.name[i]+(aimed?', turned to your selection':'. Select a star or deep-sky object and the view turns to it'),2600);}
+{const b=$('#bZoom');if(b)b.addEventListener('click',()=>{if(CK.on||!SKY.on){toast('Zoom works in the free view inside a star system');return;}setSkyZoom((SKYZ.i+1)%SKYZ.fov.length);});}
+// every frame: ease the exposure to the chosen mode and fade the faint light in daylight or when the eye is dazzled
+function skyxTick(on,ad,day){
+  if(!CK.on){if(!on&&SKYZ.i)setSkyZoom(0,true);const zf=SKYZ.fov[SKYZ.i];if(camera.fov!==zf){camera.fov*=Math.pow(zf/camera.fov,0.1);if(Math.abs(camera.fov-zf)<0.02)camera.fov=zf;camera.updateProjectionMatrix();}}const M=SKYX.modes[SKYX.mode];U_SKYE.value*=Math.pow(M.E/U_SKYE.value,0.07);if(Math.abs(U_SKYE.value-M.E)<M.E*0.002)U_SKYE.value=M.E;U_SKYSAT.value+=(M.sat-U_SKYSAT.value)*0.07;
+  if(!on)return;if(!MWSKY.state&&!window.__intro)loadMilkyWay();
+  // magnified beyond the map's own sharpness, the map is shown smoothed: a soft glow instead of enlarged pixels
+  {const mag=((renderer.domElement.height||innerHeight)/camera.fov)/(MWSKY.w/360);const l=Math.log2(Math.max(mag,1));MWSKY.bias.value=l+Math.min(4.5,l*1.15);}
+  const f=(1-day)*(1-0.97*ad);MWSKY.fade.value=f;DSL.fade.value=f;DSL.sol.value=active==='sol'?1:0;}
+function updateRealSky(ad,day){if(!SKY.ready)return;const on=tier==='solar'||tier==='exo'||tier==='surface';SKY.on=on;realSky.visible=on;skyxTick(on,ad,day);if(!on)return;
   if(!GAIA.state)loadGaia();
   if(SKY.host!==active)buildRealSky();realSky.position.copy(camera.position);realSky.scale.setScalar(TS?1e5:1);
   const pr=renderer.getPixelRatio(),u=SKY.pts.material.uniforms;u.uPR.value=pr;u.uFade.value=1-day;u.uAd.value=ad;

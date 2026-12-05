@@ -13,6 +13,7 @@ cosmossian/
   public/logo.png
   public/data/          # stars, constellations, deep-sky objects
   public/tex/           # planet and moon textures
+  public/tex/sky/       # Milky Way map
   public/deck/          # cockpit photos
   .env.example          # variable names only
 ```
@@ -117,6 +118,16 @@ A daily `craft` job asks JPL Horizons for the heliocentric ecliptic position of 
 
 A one-time `gaia` job (on the 3-hourly run; it skips once the file exists) queries the ESA Gaia archive for every Gaia DR3 star from G = 7.0 to 9.0, fainter than the HYG stars the sky already has, in 0.1-mag slices. It packs them brightest first at 8 bytes a star (position, G, BP−RP colour, parallax) into KV (`bin:gaia`, ~1.2 MB), and `GET /api/gaia.bin` serves the file. A few seconds after the sky is first shown, the page loads it when idle, converts G and BP−RP to the V magnitude and B−V colour the sky shader uses, and places the stars at their parallax distances, so the sky shifts correctly when you visit another star system. Phones load only the stars to G = 8.3. To rebuild, delete `bin:gaia` in KV. Data: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO).
 
+## Sky exposure, Milky Way and deep-sky light
+
+The sky in a star system is drawn in real brightness ratios under one exposure value (`U_SKYE` in `public/index.html`). The **Sky** button cycles three modes, remembered on the device (`cl-skyx`): Naked eye (stars to about magnitude 6.5, faint light without colour), Camera (5 times more light) and Long exposure (20 times). The **Zoom** button narrows the field of view from 50° to 16° and 5° and turns the view to the selected star, constellation or deep-sky object.
+
+- Stars (`SKY.pts`, shared with the Gaia stars): light follows magnitude exactly; bright stars spread into a wider image instead of clipping.
+- Milky Way (`MWSKY`): `public/tex/sky/milkyway_4k.webp`, and `milkyway_8k.webp` on desktops in Ultra quality whose GPU supports 8192 px textures. Both are made from NASA's Deep Star Maps 2020 `milkyway_2020_8k.exr` (celestial coordinates, bright stars omitted): linear values raised to the power 1/2.4, then WebP. To rebuild from another size, keep that encoding; the shader undoes it.
+- Deep-sky light (`buildDeepSkyLight`): one quad per galaxy, globular cluster and nebula in `data/dso.json`, lying on the sky at its true angular size, with brightness from its catalogue magnitude. Shapes are profiles (disk and bulge, cluster, cloud, shell). Axis ratio, position angle and bulge strength for the larger galaxies are in `DSO_SHAPE`. The Magellanic Clouds are left to the Milky Way map, which contains them.
+
+Not done yet: the picture is still 8 bits per channel (each sky layer applies its own soft roll-off), and galaxies have no photographic detail.
+
 ## TV mode
 
 "Watch on TV" on the title screen opens a small panel. **Cast to TV** appears where the browser can present to a Chromecast or Google TV (Presentation API: Chrome renders `/?tv=1` itself and streams it to the TV). **Start TV mode on this screen** goes full screen here, for screen mirroring or AirPlay. A smart-TV browser can open `cosmossian.com/?tv=1` directly. TV mode passes the human check, then runs a hands-free tour with no interface, labels, layers or orbit lines (the visitor's own settings come back afterwards): Solar System, Earth, Moon, Jupiter, Saturn, Sun, Orion Nebula, M87*, Milky Way. It plays the curated stops, then never ends: a shuffled stream of every planet and moon, the black holes, the nebulae, the galaxies and nearby star systems with planets, with facts from the site's own descriptions and numbers, nothing repeated until all have been seen. Each stop shows up to four facts, one every 7.5 s of real time, while the camera slowly circles. Remote: right/left skip, OK or Space pauses, Back or Esc leaves. Stops are in `TV_STOPS` in `public/index.html`.
@@ -188,3 +199,4 @@ The Worker reads two secrets: `REFRESH_KEY` and `TURNSTILE_SECRET`. Keep it in `
 - ESA Gaia DR3: This work has made use of data from the European Space Agency (ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC).
 - JPL Horizons (spacecraft), NOAA SWPC (aurora, Kp, flares), NASA GIBS (daily Earth imagery), NASA 3D Resources (ISS model).
 - JPL Small-Body Database (NASA/JPL-Caltech).
+- Milky Way map: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.
