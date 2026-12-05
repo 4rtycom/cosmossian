@@ -231,7 +231,7 @@
     <h3>Real imagery</h3>
     <ul>
       <li><b>Earth</b>: NASA Blue Marble surface colour, NASA night-lights composite, land elevation, a water mask and a global cloud snapshot (NASA Visible Earth products, as packaged with the open-source three-globe library).</li>
-      <li><b>Moon</b>: Lunar Reconnaissance Orbiter colour mosaic with laser-altimeter elevation (NASA, as packaged with the open-source globe.gl library).</li>
+      <li><b>Moon</b>: Lunar Reconnaissance Orbiter colour mosaic with laser-altimeter elevation (NASA, as packaged with the open-source globe.gl library). Close to the Moon, the ground is shaded from the laser altimeter’s measured heights at up to 64 samples per degree (474 m), from NASA’s CGI Moon Kit, including the shadows that crater rims and mountains cast. The Moon’s outline stays a smooth sphere.</li>
       <li><b>Mars</b>: Viking orbiter colour mosaic from the NASA 3D Resources collection.</li>
       <li><b>Cockpit</b>: the switch panels, centre-console keypads and monitor frames are photographs of Space Shuttle Columbia's flight deck (NASA Johnson Space Center, 2001, from the NASA 3D Resources collection). The window frames and glareshield around them are modelled, and the monitors show live Cosmossian data rather than Shuttle software.</li>
       <li><b>Nebula photographs</b>: Orion, Ring, Cat's Eye, Crab, Veil, Butterfly and Cassiopeia A: NASA/ESA Hubble (ESA/Hubble, CC BY 4.0). Pillars of Creation (Eagle) and the Cosmic Cliffs (Carina): NASA, ESA, CSA, STScI (ESA/Webb, CC BY 4.0). Horsehead, Helix, Dumbbell, Lagoon, Trifid and Omega: ESO (CC BY 4.0). Also the Bubble (NASA, ESA, Hubble Heritage Team), the Cone (NASA, ESA, ACS Science Team), the Cosmic Reef NGC 2014 (NASA, ESA, STScI), the full Carina Nebula (NASA, ESA, N. Smith and the Hubble Heritage Team), the Tarantula, the Southern Ring and NGC 346 (NASA, ESA, CSA, STScI; ESA/Webb) and Messier 78 (ESO/Igor Chekalin). Foreground stars were removed; each picture is projected into a 3D volume whose depth follows its brightness (shell nebulae are hollow), so from the starting viewpoint you see the original photograph and from anywhere else a cloud you can fly round and through.</li>
@@ -295,6 +295,7 @@
 {{include js/12-solar-system.js}}
 {{include js/13-real-data-layers.js}}
 {{include js/14-ephemeris.js}}
+{{include js/14b-terrain.js}}
 {{include js/15-camera.js}}
 {{include js/16-tiers.js}}
 {{include js/17-selection.js}}

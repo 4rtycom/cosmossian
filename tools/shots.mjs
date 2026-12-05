@@ -30,7 +30,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path === '/api/human') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"human":true}'); return; }
-  if (path.startsWith('/api/')) { res.writeHead(404); res.end(); return; }
+  if (path.startsWith('/api/')) { res.writeHead(404); res.end(); return; } // deep terrain tiles (R2) are not here either: the page uses the levels in public/tiles/
   const file = normalize(join(pub, path === '/' ? 'index.html' : path));
   if (!file.startsWith(pub + sep)) { res.writeHead(403); res.end(); return; }
   try { const body = await readFile(file); res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' }); res.end(body); }
@@ -85,6 +85,8 @@ await run(() => window.__dbg.flyToISS()); await shot('15-space-station', 14);
 await run(() => window.__dbg.goFocus('body:earth')); await wait(only.length ? 3 : 6);
 await run(() => { const D = window.__dbg; D.C.gTh -= 0.6; D.C.gAlt = D.bodies.earth.R * 0.06; }); await shot('17-earth-low-orbit', 6);
 await run(() => { const D = window.__dbg; D.C.gAlt = D.bodies.earth.R * 0.0016; }); await shot('18-earth-sky-10km', 6);
+await run(() => window.__dbg.goFocus('body:moon')); await wait(only.length ? 3 : 6);
+await run(() => { const D = window.__dbg; D.C.gTh += 0.45; D.C.gAlt = D.bodies.moon.R * 0.6; }); await shot('19-moon-terrain', 8);
 await run(() => window.__dbg.goTier('solar')); await wait(only.length ? 1 : 3);
 await page.click('#bCockpit'); await shot('16-cockpit', 10);
 

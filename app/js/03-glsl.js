@@ -83,6 +83,13 @@ uniform vec4 uP1,uStorm,uP2;
 float gRay=0.,gYoung=0.;
 uniform float uOct,uTime,uSeed,uBump,uAtm,uCC,uCSh;
 #define OC(f) (po-log2(f)-0.6)
+// real elevation near the camera: uElv holds heights in km for a patch of the globe; uElvRect is its west edge, its top, the angle it
+// spans (radians) and whether it is there; uElvK is 1 / the body's radius in km, and the size of one sample in the patch
+uniform sampler2D uElv;uniform vec4 uElvRect;uniform vec2 uElvK;
+vec4 cl_cub(float v){vec4 n=vec4(1.,2.,3.,4.)-v;vec4 s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
+float cl_elv(vec2 uv){float ts=uElvK.y;uv=uv/ts-0.5;vec2 f=fract(uv);uv-=f;vec4 xc=cl_cub(f.x),yc=cl_cub(f.y);vec4 c=uv.xxyy+vec2(-0.5,1.5).xyxy;
+ vec4 s=vec4(xc.xz+xc.yw,yc.xz+yc.yw);vec4 o=(c+vec4(xc.yw,yc.yw)/s)*ts;float sx=s.x/(s.x+s.y),sy=s.z/(s.z+s.w); // a smooth curve through the samples, from four blended lookups
+ return mix(mix(texture2D(uElv,o.yw).r,texture2D(uElv,o.xw).r,sx),mix(texture2D(uElv,o.yz).r,texture2D(uElv,o.xz).r,sx),sy);}
 vec3 perturb(vec3 pos,vec3 n,float h){vec3 sx=dFdx(pos),sy=dFdy(pos);vec3 r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h));vec3 g=sign(det)*(dh.x*r1+dh.y*r2);return normalize(abs(det)*n-g);}
 float craterField(vec3 p,float levels,float start){
  float h=0.;float f=3.0;float amp=1.0;
@@ -251,7 +258,21 @@ void main(){
   if(uP1.z>0.){float frost=smoothstep(0.55,0.7,cl_fbm(p*40.+uSeed*5.,clamp(OC(40.),0.,7.)));col=mix(col,vec3(0.93,0.95,0.98),frost*0.25*(1.-valid));}
   float cap=smoothstep(0.95,0.975,abs(p.y)+(base-0.5)*0.06)*uP1.w*(uReal>1.5?0.:1.);
   col=mix(col,vec3(0.95,0.95,0.97),cap);
-  hb=(uReal>1.5&&uReal<2.5?elv*0.75+(base-0.5)*0.04:(base-0.5)*0.25)+cr*uP1.x*0.16*(1.-maria*0.6)+rm*0.08+micro*0.0028*smoothstep(0.,2.5,OC(700.))+dun*0.003;
+  float hreal=elv*0.75+(base-0.5)*0.04,ew=0.;
+  if(uElvRect.w>0.5&&uReal>1.5&&uReal<2.5){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
+   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=min(q,1.-q);ew=smoothstep(0.,0.07,min(e.x,e.y));
+    ew*=smoothstep(2.6,1.3,max(length(dFdx(q)),length(dFdy(q)))/uElvK.y); // where a pixel covers several samples (toward the horizon) the coarse map takes over
+    if(ew>0.){float h0=cl_elv(q)*uElvK.x;hreal=mix(hreal,h0/uBump,ew);
+     // shadows the real ground casts: walk toward the Sun across the height map; if the ground ahead rises above the sunbeam, this spot is in shade
+     float sl=dot(p,L);vec3 td=L-p*sl;float tl=length(td);
+     if(sl>0.&&sl<0.6&&tl>1e-4){td/=tl;float tanE=sl/tl,smp=uElvRect.z*uElvK.y,s=smp*1.5,occ=0.;
+      for(int i=0;i<10;i++){vec3 pk=normalize(p+td*s);vec2 qk=vec2(mod(atan(-pk.z,pk.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(pk.y,-1.,1.)))/uElvRect.z;
+       if(qk.x<=0.||qk.x>=1.||qk.y<=0.||qk.y>=1.)break;
+       occ=max(occ,(texture2D(uElv,qk).r*uElvK.x-(h0+s*tanE+0.5*s*s))/(s*0.02+smp*0.05));s*=1.6;}
+      cshadow=max(cshadow,clamp(occ,0.,1.)*ew);}}}}
+  // the invented craters would sit on top of the real ones: they return only for detail finer than the measurements (474 m)
+  cr*=1.-ew*(1.-smoothstep(10.5,12.5,po));
+  hb=(uReal>1.5&&uReal<2.5?hreal:(base-0.5)*0.25)+cr*uP1.x*0.16*(1.-maria*0.6)+rm*0.08+micro*0.0028*smoothstep(0.,2.5,OC(700.))+dun*0.003;
   col*=(1.0+clamp(cr,0.,0.4)*0.4*uP1.x)*(1.0-clamp(-cr,0.,0.6)*0.3*uP1.x);
  }
  #else
@@ -493,7 +514,7 @@ function planetMaterial(s,sky,Rkm){
     uColA:{value:C3(s.A||[.5,.5,.5])},uColB:{value:C3(s.B||[.3,.3,.3])},uColC:{value:C3(s.C||[.7,.7,.7])},uColD:{value:C3(s.D||[.2,.2,.2])},
     uRim:{value:C3(s.rim||[0,0,0])},uStormCol:{value:C3(s.stormCol||[0,0,0])},
     uP1:{value:new THREE.Vector4(...(s.P1||[0,0,0,0]))},uP2:{value:new THREE.Vector4(...(s.P2||[0,0,0,0]))},uStorm:{value:new THREE.Vector4(...(s.storm||[0,0,0,0]))},
-    uMapA:{value:null},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
+    uMapA:{value:null},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uElv:{value:null},uElvRect:{value:new THREE.Vector4(0,0,1,0)},uElvK:{value:new THREE.Vector2(1/Math.max(Rkm||1,1),1/1080)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
 }
 function cloudMaterial(seed,cover,op,sky,Rkm){
   return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,defines:{...SKY_DEF},transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{

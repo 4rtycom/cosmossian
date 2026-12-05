@@ -60,7 +60,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.1,(now-last)/1000);last=now;
   if(WARM.state===1||(window.__intro&&(WARM.state<2||(frame.held=(frame.held||0)+1)>12)))return; // explorer waits behind the entrance screen, and draws its first frames only once the shaders are ready
-  REAL.tick(now);ISS.tick();CRAFT.tick();SBM.tick(now);
+  REAL.tick(now);ISS.tick();CRAFT.tick();SBM.tick(now);terrTick(now);
   updateBodies(dt);
   updateTrueScale();
   updateLayers(dt);
@@ -138,7 +138,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment

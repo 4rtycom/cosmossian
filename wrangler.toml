@@ -31,6 +31,11 @@ crons = ["7 */3 * * *", "*/30 * * * *"]
 binding = "LIVE"
 id = "a6271a9ddf8842f9ac3ef0cbd4f2f584"
 
+# terrain tiles too large for the repository (R2 bucket "cosmossian-tiles"); see README "Terrain tiles"
+[[r2_buckets]]
+binding = "TILES"
+bucket_name = "cosmossian-tiles"
+
 # per-visitor limits on the /api endpoints (per Cloudflare location, approximate)
 [[ratelimits]]
 name = "API_LIMIT"

@@ -16,6 +16,8 @@ cosmossian/
   tools/build.mjs       # builds public/index.html from app/
   tools/shots.mjs       # saves a fixed set of pictures, to compare two versions
   tools/check-sky.mjs   # measures the drawn sky against real values
+  tools/tiles/          # cuts elevation maps into tiles
+  public/tiles/         # the shallow tile levels; deeper ones are in R2
   public/index.html     # built file, not in git
   public/logo.png
   public/data/          # stars, constellations, deep-sky objects
@@ -153,6 +155,19 @@ Eclipses (`updateEclipses()`, and `cl_sunC` in `app/js/03-glsl.js`): each body t
 
 `node tools/check-sky.mjs` measures the drawn scene against the library and published values: Polaris, planet directions, the Moon, Saturn's rings, Jupiter's moons, the track of the 2 August 2027 solar eclipse and a total lunar eclipse.
 
+## Terrain tiles
+
+Near the Moon the ground is shaded from measured heights (LRO laser altimeter, NASA SVS "CGI Moon Kit"), including the shadows the terrain casts. `tools/tiles/moon_elev.py` cuts the 23040 x 11520 source map into 360 x 360 tiles in six levels, 2 to 64 samples per degree; each PNG keeps the full 16 bits (red = high byte, green = low byte). `app/js/14b-terrain.js` joins the nine tiles around the point under the camera into one height map at the level that fits the screen, and the surface shader reads it (`uElv` in `app/js/03-glsl.js`). The Moon's outline is still a smooth sphere: heights change the shading, not the shape.
+
+Where tiles live:
+
+- Levels 0 to 2 (42 tiles, 9 MB) are files in `public/tiles/moon/elev/`.
+- Levels 3 to 5 (2,688 tiles, 446 MB) are objects in the R2 bucket `cosmossian-tiles` (binding `TILES`), served by the Worker at the same address, `/tiles/moon/elev/<level>/<row>/<col>.png`. Until they are uploaded, the page stops at level 2.
+
+Filling the bucket: the GitHub workflow "Terrain tiles" (`.github/workflows/terrain-tiles.yml`, run by hand) downloads the source map, cuts the tiles and uploads them. It needs the repository secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` from an R2 API token with Object Read & Write on the bucket.
+
+Only the Moon so far: the elevation sources for Earth and Mars were not reachable when this was built.
+
 ## Atmospheres
 
 Earth, Mars, Venus and Titan use single-scattering air (`cl_sky` in `app/js/03-glsl.js`, parameters in `SKY_AIR`): Rayleigh and Mie scattering summed along the line of sight, with the sunlight at each step reduced by the air it crossed and cut off in the planet's shadow. The same function is used three times, so they agree: the surface shader (air between eye and ground, and the colour of the sunlight that reaches the ground), the cloud shader, and the shell beyond the planet's edge. Earth's coefficients are measured values; the others are tuned by eye. Density between two steps is averaged exactly for an exponential fall-off, so 8 steps (5 on phones) are enough. Bodies without an entry in `SKY_AIR` keep the older rim glow. Not included: light scattered more than once, ozone, and terrain height.
@@ -224,6 +239,7 @@ Create or confirm these in the Cloudflare account. This repo does not contain th
 | Name | Kind |
 | --- | --- |
 | `LIVE` | Workers KV namespace `cosmossian-LIVE` (created; id in `wrangler.toml`) |
+| `TILES` | R2 bucket `cosmossian-tiles` (created; terrain tiles) |
 | `API_LIMIT`, `REFRESH_LIMIT` | rate limiting bindings (declared in `wrangler.toml`) |
 | `REFRESH_KEY` | Worker secret (`wrangler secret put`) |
 | `TURNSTILE_SECRET` | Worker secret: secret key of the Turnstile widget "Cosmossian title screen" (site key is in `app/index.html`) |
@@ -244,5 +260,6 @@ The Worker reads two secrets: `REFRESH_KEY` and `TURNSTILE_SECRET`. Keep it in `
 - ESA Gaia DR3: This work has made use of data from the European Space Agency (ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC).
 - JPL Horizons (spacecraft), NOAA SWPC (aurora, Kp, flares), NASA GIBS (daily Earth imagery), NASA 3D Resources (ISS model).
 - JPL Small-Body Database (NASA/JPL-Caltech).
+- Moon elevation: NASA's Scientific Visualization Studio, CGI Moon Kit (LRO LOLA).
 - Astronomy Engine by Don Cross (MIT): planet, Moon and Jupiter-moon positions. https://github.com/cosinekitty/astronomy
 - Milky Way map: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.
