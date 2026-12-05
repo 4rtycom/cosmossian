@@ -111,7 +111,7 @@ function frame(now){
       // draw it at the sharpness it is shown at (in a few fixed steps, so the texture is not rebuilt every frame)
       {const want=px*renderer.getPixelRatio()*1.15,cap=Math.min(2048,renderer.capabilities.maxTextureSize),sz=Math.min(cap,want<300?320:want<560?640:want<900?1024:want<1400?1536:2048);if(sz!==L.px){L.px=sz;L.rt.setSize(sz,sz);}}
       const sv={d:u.uDisk.value,o:u.uDiskOut.value,e:u.uEnv.value,j:u.uJet.value,s:u.uSeed.value,st:u.uSteps.value,tw:u.uTanHalf.value};
-      bhApply(L.key);u.uEnv.value=0;
+      bhApply(L.key);u.uEnv.value=0;u.uSkyOn.value=0;
       // seen from wherever the camera really is: orbit it and the disk, the lensed far side and the jets turn with you
       u.uRes.value.set(L.px,L.px);const R=60;u.uCamPos.value.copy(camera.position).sub(_bhP);if(Math.abs(u.uCamPos.value.y)<dd*0.035)u.uCamPos.value.y=dd*0.035;u.uCamPos.value.normalize().multiplyScalar(R);
       _bhU.set(0,1,0).applyQuaternion(camera.quaternion);_bhM.lookAt(u.uCamPos.value,_bhO,_bhU);u.uCamRot.value.setFromMatrix4(_bhM);u.uTanHalf.value=Math.tan(25*DEG);u.uTime.value=bhClock+=dt*0.9;u.uSteps.value=px>500?(quality==='ultra'?400:300):px>200?240:170;
@@ -119,7 +119,7 @@ function frame(now){
       u.uDisk.value=sv.d;u.uDiskOut.value=sv.o;u.uEnv.value=sv.e;u.uJet.value=sv.j;u.uSeed.value=sv.s;u.uSteps.value=sv.st;u.uTanHalf.value=sv.tw;}}
   const useBloom=ensureBloom();if(useBloom)renderer.setRenderTarget(rtMain);
   if(tier==='neb'){scene.updateMatrixWorld();renderNeb(dt,useBloom?rtMain:null);}
-  else if(tier==='bh'){const u=bhMat.uniforms;renderer.getDrawingBufferSize(u.uRes.value);u.uCamPos.value.copy(camera.position);u.uCamRot.value.setFromMatrix4(camera.matrixWorld);
+  else if(tier==='bh'){const u=bhMat.uniforms;{const mw=BHS[bhKey]&&BHS[bhKey].from.type==='mwo';if(mw&&!MWSKY.state)loadMilkyWay();const on=mw&&MWSKY.state===2;u.uSkyOn.value=on?1:0;if(on)u.uSkyTex.value=MWSKY.mesh.material.uniforms.tM.value;}renderer.getDrawingBufferSize(u.uRes.value);u.uCamPos.value.copy(camera.position);u.uCamRot.value.setFromMatrix4(camera.matrixWorld);
     u.uTanHalf.value=Math.tan(camera.fov*DEG/2);bhClock+=dt*(0.6+Math.min(rate,50)*0.05);u.uTime.value=bhClock;u.uSteps.value=quality==='ultra'?400:300;scene.updateMatrixWorld();renderer.render(bhScene,bhCam);}
   else renderer.render(scene,camera);
   if(CK.on)cockpitRender(dt);

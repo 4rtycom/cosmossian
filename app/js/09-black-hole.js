@@ -21,12 +21,19 @@ const SCALE_REFS=[['100 km',100],['1,000 km',1000],['Earth\'s radius',6371],['Mo
 const bhScene=new THREE.Scene(),bhCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const BH_FRAG=NOISE+`
 uniform vec2 uRes;uniform vec3 uCamPos;uniform mat3 uCamRot;uniform float uTanHalf,uTime,uDisk,uDiskOut,uSteps,uEnv,uJet,uSeed,uHot,uPuff,uFlare;uniform vec4 uComp;
+uniform sampler2D uSkyTex;uniform float uSkyOn; // the real Milky Way map, for black holes that sit among the stars of our own galaxy
 // the sky behind the hole, which its gravity bends: stars, the host galaxy's band with dust lanes and glowing gas, and,
 // for a hole in a galaxy's core (uEnv 1), the glow of billions of crowded stars on every side
 vec3 sky(vec3 d){vec3 c=vec3(0.);
  for(int k=0;k<3;k++){float sc=k==0?55.:k==1?140.:320.;vec3 q=d*sc;vec3 i=floor(q);vec3 f=fract(q)-0.5;float h=cl_h(i+float(k)*17.+uSeed);
   float thr=0.962-float(k)*0.014-uEnv*0.03;
   if(h>thr){vec3 o=(cl_h3(i)-0.5)*0.6;float b=smoothstep(0.24,0.,length(f-o));vec3 t=mix(vec3(1.,.8,.58),vec3(.7,.82,1.),cl_h(i+3.));c+=t*b*(0.45+2.4*(h-thr)/(1.-thr))*(k==2?0.55:1.);}}
+ if(uSkyOn>0.5){ // a stellar black hole a few thousand light-years away has nearly our own sky behind it: the measured Milky Way, bent by the hole
+  vec3 m=pow(textureLod(uSkyTex,vec2(0.5-atan(-d.z,d.x)/6.2831853,0.5+asin(clamp(d.y,-1.,1.))/3.14159265),0.5).rgb,vec3(2.4))*7.;
+  c=c*0.6+m/(1.+dot(m,vec3(.2126,.7152,.0722))*0.6);
+  if(uComp.a>0.){float ang=acos(clamp(dot(d,normalize(vec3(-.78,.1,-.6))),-1.,1.));float lim=1.-0.45*smoothstep(0.,uComp.a,ang);
+   c+=uComp.rgb*(smoothstep(uComp.a,uComp.a*0.93,ang)*2.6*lim+0.3*exp(-ang*ang/(uComp.a*uComp.a*5.))+0.05*exp(-ang/(uComp.a*4.)));}
+  return c;}
  float lat=d.y*0.94+d.x*0.34;float band=exp(-lat*lat*13.);
  float dust=smoothstep(0.42,0.72,cl_fbm(d*7.+uSeed,5.))*exp(-lat*lat*55.);
  vec3 bc=mix(vec3(.55,.48,.42),vec3(.78,.64,.48),cl_fbm(d*3.,4.))*(0.3+0.7*cl_fbm(d*9.,5.));
@@ -103,6 +110,6 @@ void main(){
  gl_FragColor=vec4(col,1.);
 }`;
 const bhMat=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:BH_FRAG,depthTest:false,depthWrite:false,
-  uniforms:{uRes:{value:new THREE.Vector2(1,1)},uCamPos:{value:new V3()},uCamRot:{value:new THREE.Matrix3()},uTanHalf:{value:Math.tan(25*DEG)},uTime:{value:0},uDisk:{value:1},uDiskOut:{value:17},uSteps:{value:300},uEnv:{value:0},uJet:{value:0},uSeed:{value:0},uHot:{value:.5},uPuff:{value:0},uFlare:{value:0},uComp:{value:new THREE.Vector4(0,0,0,0)}}});
+  uniforms:{uSkyTex:{value:null},uSkyOn:{value:0},uRes:{value:new THREE.Vector2(1,1)},uCamPos:{value:new V3()},uCamRot:{value:new THREE.Matrix3()},uTanHalf:{value:Math.tan(25*DEG)},uTime:{value:0},uDisk:{value:1},uDiskOut:{value:17},uSteps:{value:300},uEnv:{value:0},uJet:{value:0},uSeed:{value:0},uHot:{value:.5},uPuff:{value:0},uFlare:{value:0},uComp:{value:new THREE.Vector4(0,0,0,0)}}});
 bhScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),bhMat));
 await yieldUI();
