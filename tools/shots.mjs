@@ -55,7 +55,8 @@ await page.addStyleTag({ content: '#labels,.lbl,#toast{display:none!important}' 
 
 const wait = s => new Promise(r => setTimeout(r, s * 1000 * W));
 const only = (process.env.ONLY || '').split(',').filter(Boolean); // ONLY=07,09 takes just those pictures
-const shot = async (name, seconds) => { if (only.length && !only.some(o => name.startsWith(o))) return; await wait(seconds); await page.screenshot({ path: join(out, name + '.png'), timeout: 180000 }); console.log('  ' + name); };
+const shot = async (name, seconds) => { if (only.length && !only.some(o => name.startsWith(o))) { await wait(seconds * 0.4); return; } // a skipped view still gets time to arrive
+  await wait(seconds); await page.screenshot({ path: join(out, name + '.png'), timeout: 180000 }); console.log('  ' + name); };
 const run = (fn, arg) => page.evaluate(fn, arg);
 // turn the view to a place on the sky (right ascension and declination in degrees), with the Sun out of the way
 const aim = (ra, dec) => run(([ra, dec]) => { const D = window.__dbg, d = D.catDir(ra, dec).applyQuaternion(D.realSky.quaternion), C = D.C, l = Math.hypot(d.z, d.x) || 1;
@@ -79,6 +80,10 @@ await run(() => window.__dbg.enterBH('sgra')); await shot('11-sagittarius-a', 8)
 await run(() => window.__dbg.goTier('galaxy')); await shot('12-milky-way', 8);
 await run(() => window.__dbg.goTier('universe')); await shot('13-universe', 10);
 await run(() => window.__dbg.goTier('neighborhood')); await shot('14-nearby-stars', 8);
+await run(() => window.__dbg.goTier('solar')); await wait(only.length ? 1 : 3);
+await run(() => window.__dbg.flyToISS()); await shot('15-space-station', 14);
+await run(() => window.__dbg.goTier('solar')); await wait(only.length ? 1 : 3);
+await page.click('#bCockpit'); await shot('16-cockpit', 10);
 
 await browser.close(); server.close();
 if (problems.size) { console.log('\nProblems reported by the page:'); for (const p of problems) console.log('  ' + p); process.exitCode = 1; }

@@ -3,8 +3,8 @@
    - The page itself: always fetched fresh when online (it carries live data), the last copy is used when offline.
    - Engine, textures, models, star data: served from the device, fetched once.
    - Live feeds under /api/: never stored here, except the Gaia star file, which is large and changes rarely. */
-const V = 'cosmossian-v1';
-const CORE = ['/lib/three/three.min.js', '/lib/three/post/CopyShader.js', '/lib/three/post/LuminosityHighPassShader.js',
+const V = 'cosmossian-v2';
+const CORE = ['/lib/three/three.bundle.js', '/lib/three/post/CopyShader.js', '/lib/three/post/LuminosityHighPassShader.js',
   '/lib/three/post/EffectComposer.js', '/lib/three/post/UnrealBloomPass.js', '/logo.png', '/icon-192.png', '/favicon.ico'];
 
 self.addEventListener('install', e => {

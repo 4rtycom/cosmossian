@@ -84,8 +84,8 @@ const SBM=(()=>{const map={},list=[];
     else mk(paint(d,it.i));}
   function load(it){if(it.ms)return;if(it.dw){loadSphere(it);return;}it.ms=1;toast('Loading NASA\u2019s shape model of '+it.name+'\u2026',60000);
     const fail=()=>{it.ms=0;toast('The shape model of '+it.name+' could not be loaded.',3200);};
-    script('lib/three/GLTFLoader.js').then(()=>script('lib/three/DRACOLoader.js')).then(()=>{
-      const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco/');const gl=new THREE.GLTFLoader();gl.setDRACOLoader(dl);
+    Promise.resolve().then(()=>{
+      const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco2/');const gl=new THREE.GLTFLoader();gl.setDRACOLoader(dl);
       gl.load('models/ast/'+it.f+'.glb',gltf=>{
         const root=gltf.scene;root.traverse(o=>{if(o.isMesh){if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
           o.material=new THREE.MeshStandardMaterial({color:o.material.color.clone().multiplyScalar(it.f==='bennu'?1:.42),roughness:.97,metalness:0});}});
@@ -241,9 +241,9 @@ const ISS=(()=>{
   let model=null,state=0;
   const script=src=>new Promise((res,rej)=>{if(document.querySelector('script[data-src="'+src+'"]'))return res();const e=document.createElement('script');e.dataset.src=src;e.src=src;e.onload=res;e.onerror=()=>rej(new Error(src));document.head.appendChild(e);});
   function load(){if(state)return;state=1;const what=lite?'NASA\u2019s ISS model':'NASA\u2019s ultra-detailed ISS model';toast('Loading '+what+'\u2026',60000);
-    script('lib/three/GLTFLoader.js').then(()=>script('lib/three/DRACOLoader.js')).then(()=>{
+    Promise.resolve().then(()=>{
       const man=new THREE.LoadingManager();let pct=0;man.onProgress=(u,l,t)=>{const v=Math.round(l/t*100);if(t>2&&v>pct){pct=v;toast('Loading '+what+'\u2026 '+v+'%',60000);}};
-      const dl=new THREE.DRACOLoader(man);dl.setDecoderPath('lib/draco/');const gl=new THREE.GLTFLoader(man);gl.setDRACOLoader(dl);
+      const dl=new THREE.DRACOLoader(man);dl.setDecoderPath('lib/draco2/');const gl=new THREE.GLTFLoader(man);gl.setDRACOLoader(dl);
       gl.load(lite?'models/iss-lite.glb':'models/iss-hd/iss.gltf',gltf=>{
         const root=gltf.scene,box=new THREE.Box3().setFromObject(root),size=box.getSize(new V3()),c=box.getCenter(new V3());
         root.position.sub(c);const w=new THREE.Group();w.add(root);
@@ -306,8 +306,8 @@ const CRAFT=(()=>{const D=jsonBlock('craft');const list=[];if(!D||!D.craft)retur
   const script=src=>new Promise((res,rej)=>{if(document.querySelector('script[data-src="'+src+'"]'))return res();const e=document.createElement('script');e.dataset.src=src;e.src=src;e.onload=res;e.onerror=()=>rej(new Error(src));document.head.appendChild(e);});
   function loadModel(it){if(!it.M||it.ms)return;it.ms=1;toast('Loading NASA\u2019s 3D model of '+it.name+'\u2026',60000);
     const fail=()=>{it.ms=0;toast('The 3D model of '+it.name+' could not be loaded.',3200);};
-    script('lib/three/GLTFLoader.js').then(()=>script('lib/three/DRACOLoader.js')).then(()=>{
-      const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco/');const gl=new THREE.GLTFLoader();gl.setDRACOLoader(dl);
+    Promise.resolve().then(()=>{
+      const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco2/');const gl=new THREE.GLTFLoader();gl.setDRACOLoader(dl);
       gl.load('models/craft/'+it.M.f+'.glb',gltf=>{
         const root=gltf.scene,box=new THREE.Box3().setFromObject(root),size=box.getSize(new V3()),c=box.getCenter(new V3());
         root.position.sub(c);const k=new THREE.Group();k.add(root);k.scale.setScalar(2*CRAFT_MR/Math.max(size.x,size.y,size.z));

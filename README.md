@@ -34,7 +34,15 @@ The files in `app/js/` numbered `00` to `28` are consecutive pieces of one scrip
 
 `node tools/shots.mjs <name>` builds the page, opens it in a headless browser and saves the same 14 views every time (Solar System, Andromeda in three settings, the galactic centre, Sirius, Earth, Saturn, the Sun, the Orion Nebula, Sagittarius A*, the Milky Way, the universe, the nearby stars) in `shots/<name>/`. Run it before and after a change and compare the folders. It also reports script and shader errors. It needs Playwright, which is not a project dependency; the first lines of the script say how to install it. The tool reaches the explorer through `window.__dbg`, which exists only when the address contains `?debug`.
 
-The page loads Three.js from `public/lib/` and Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
+### three.js
+
+The page loads three.js r187 from `public/lib/three/three.bundle.js`: three.js with its GLTF and Draco loaders as one classic script that defines `window.THREE`. The file is built by `tools/build-three.mjs` from `tools/three/entry.js` and kept in git; the first lines of the script say how to rebuild it for another version. The Draco decoder that matches it is in `public/lib/draco2/`.
+
+The explorer was tuned on r128, and `tools/three/entry.js` keeps what it relied on: no colour management, light strength in the old units, the old distance fall-off for point lights, and the removed names `sRGBEncoding`, `WebGLMultisampleRenderTarget` and `LuminanceFormat`. The glow pass in `public/lib/three/post/` is still the r128 one, because the newer pass glows differently. Remove one of these only together with a retune of the scenes it touches. three.js r187 needs WebGL 2; a browser without it gets the "WebGL is not available" message.
+
+The service worker's cache name went from `cosmossian-v1` to `cosmossian-v2` with this change, so devices drop the old engine files.
+
+The page also loads Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
 
 Embedded `<script>` snapshots in the page (the larger ones are kept in `app/data/`):
 

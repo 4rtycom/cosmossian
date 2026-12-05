@@ -1,8 +1,9 @@
 Loaded only when the ISS is selected.
 
-three/GLTFLoader.js, three/DRACOLoader.js: three.js r128 (examples/js/loaders), MIT License,
-Copyright © 2010-2021 three.js authors. https://github.com/mrdoob/three.js
-draco/: Draco 3D decoder as shipped with three.js r128, Apache License 2.0, Copyright Google LLC.
+three/three.bundle.js: three.js r187 with its GLTFLoader and DRACOLoader, built by tools/build-three.mjs. MIT License,
+Copyright © 2010-2026 three.js authors. https://github.com/mrdoob/three.js
+three/post/: the glow pass and its helpers from three.js r128 (examples/js/postprocessing), same licence.
+draco2/: Draco 3D decoder as shipped with three.js r187, Apache License 2.0, Copyright Google LLC.
 https://github.com/google/draco
 
 ../models/iss-hd/ and ../models/iss-lite.glb: International Space Station models from NASA 3D Resources
