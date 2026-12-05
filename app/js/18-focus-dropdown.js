@@ -22,6 +22,7 @@ function goFocus(v){const f=$('#focus'),i=v.indexOf(':'),t=v.slice(0,i),k=v.slic
     if(t==='sb'||t==='shower'){const go=()=>{if(t==='sb')selectSB(+k);else{select({type:'shower',key:k});C.gAlt=Math.min(C.gAlt,45);}};
       if(active==='sol'&&(tier==='solar'||tier==='surface')){if(tier==='surface'&&!CK.on)solarOverview();go();}else fadeTo(()=>{enterSolar();go();});f.blur();return;}
     if(t==='cat'){if(tier!=='neighborhood')fadeTo(()=>{enterHood('galaxy');pickCat(k);});else pickCat(k);f.blur();return;}
+    if(t==='ugal'&&skyFlyTo(k)){f.blur();return;} // from a star system's sky: one continuous shot instead of a cut
     if(t==='ugal'){if(tier!=='universe')fadeTo(()=>{enterUniverse(false);pickGal(k);});else pickGal(k);f.blur();return;}
     if(t==='ucl'){if(tier!=='universe')fadeTo(()=>{enterUniverse(false);pickCl(k);});else pickCl(k);f.blur();return;}
     if(t==='mwo'){if(!inMW())fadeTo(()=>{enterGalaxy(false);pickMwo(k);});else pickMwo(k);f.blur();return;}
