@@ -1,6 +1,6 @@
 # Cosmossian
 
-Static 3D atlas in `public/`, plus a Cloudflare Worker in `src/worker.js` that refreshes live catalogues into Workers KV and writes them into the page. If a feed fails, the page keeps the snapshot already embedded in `public/index.html`.
+Static 3D atlas in `public/`, plus a Cloudflare Worker in `src/worker.js` that refreshes live catalogues into Workers KV and writes them into the page. If a feed fails, the page keeps the snapshot already embedded in the page. The page, `public/index.html`, is built from the parts in `app/`.
 
 ## Project structure
 
@@ -9,7 +9,12 @@ cosmossian/
   package.json          # npm scripts: dev, deploy
   wrangler.toml         # Worker, assets, routes, cron, KV binding
   src/worker.js         # request handler and scheduled refresh
-  public/index.html     # the site, including built-in data snapshots
+  app/index.html        # the page: head, markup, and {{include ...}} lines for the parts below
+  app/css/              # styles, in page order
+  app/js/               # scripts: intro.js (title screen) and 00-core.js to 28-frame-loop.js (the explorer)
+  app/data/             # built-in data snapshots written into the page
+  tools/build.mjs       # builds public/index.html from app/
+  public/index.html     # built file, not in git
   public/logo.png
   public/data/          # stars, constellations, deep-sky objects
   public/tex/           # planet and moon textures
@@ -18,9 +23,15 @@ cosmossian/
   .env.example          # variable names only
 ```
 
-`public/index.html` is the site. It loads Three.js from a CDN and Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
+## Source layout and build
 
-Embedded `<script>` snapshots in `index.html`:
+`public/index.html` is the site, and it is a built file: do not edit it, edit the parts in `app/`. `node tools/build.mjs` (or `npm run build`) puts every `{{include path}}` in `app/index.html` in place and writes the result. Nothing is minified or rewritten. `wrangler dev` and `wrangler deploy` run the build first (`[build]` in `wrangler.toml`), and `wrangler dev` builds again whenever a file in `app/` changes.
+
+The files in `app/js/` numbered `00` to `28` are consecutive pieces of one script, in that order, inside one function that starts in `00-core.js` and ends in `28-frame-loop.js`. They share its variables, so a piece is not a module and cannot be loaded alone. Each piece starts at one of the `/* ===== NAME ===== */` headings.
+
+The page loads Three.js from `public/lib/` and Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
+
+Embedded `<script>` snapshots in the page (the larger ones are kept in `app/data/`):
 
 | id | Role |
 | --- | --- |
@@ -36,7 +47,7 @@ Embedded `<script>` snapshots in `index.html`:
 - Node.js LTS
 - A Cloudflare account that can run this Worker
 - The domain names in `wrangler.toml` on that same Cloudflare account, when you choose to attach them
-- No separate build step. Dependencies are the `wrangler` devDependency.
+- The build is one Node script without dependencies, run by wrangler. The only dependency is the `wrangler` devDependency.
 
 ## Local setup
 
@@ -112,7 +123,7 @@ A second cron trigger (`*/30 * * * *`) runs only the `space` job: NOAA SWPC's OV
 
 ## Spacecraft
 
-A daily `craft` job asks JPL Horizons for the heliocentric ecliptic position of 13 missions (Voyager 1 and 2, New Horizons, Parker Solar Probe, JWST, Juno, Europa Clipper, Psyche, Lucy, JUICE, BepiColombo, Solar Orbiter, Hera), one point per day from 10 days back to 60 days ahead (`block:craft`, ~30 KB, written into `<script id="craft">`). The page interpolates them to the simulation date, labels them, and gives each a card (distance from the Sun and Earth, light-time, speed, launch). Craft within 0.05 AU of a planet are drawn just outside that planet's globe in their true direction, because planets are drawn much larger than true scale. Mission texts are in `CRAFT_INFO` in `public/index.html`.
+A daily `craft` job asks JPL Horizons for the heliocentric ecliptic position of 13 missions (Voyager 1 and 2, New Horizons, Parker Solar Probe, JWST, Juno, Europa Clipper, Psyche, Lucy, JUICE, BepiColombo, Solar Orbiter, Hera), one point per day from 10 days back to 60 days ahead (`block:craft`, ~30 KB, written into `<script id="craft">`). The page interpolates them to the simulation date, labels them, and gives each a card (distance from the Sun and Earth, light-time, speed, launch). Craft within 0.05 AU of a planet are drawn just outside that planet's globe in their true direction, because planets are drawn much larger than true scale. Mission texts are in `CRAFT_INFO` in `app/js/13-real-data-layers.js`.
 
 ## Gaia stars
 
@@ -120,7 +131,7 @@ A one-time `gaia` job (on the 3-hourly run; it skips once the file exists) queri
 
 ## Sky exposure, Milky Way and deep-sky light
 
-The sky in a star system is drawn in real brightness ratios under one exposure value (`U_SKYE` in `public/index.html`). The **Sky** button cycles three modes, remembered on the device (`cl-skyx`): Naked eye (stars to about magnitude 6.5, faint light without colour), Camera (5 times more light) and Long exposure (20 times). The **Zoom** button narrows the field of view from 50° to 16° and 5° and turns the view to the selected star, constellation or deep-sky object.
+The sky in a star system is drawn in real brightness ratios under one exposure value (`U_SKYE` in `app/js/20-real-sky.js`). The **Sky** button cycles three modes, remembered on the device (`cl-skyx`): Naked eye (stars to about magnitude 6.5, faint light without colour), Camera (5 times more light) and Long exposure (20 times). The **Zoom** button narrows the field of view from 50° to 16° and 5° and turns the view to the selected star, constellation or deep-sky object.
 
 - Stars (`SKY.pts`, shared with the Gaia stars): light follows magnitude exactly; bright stars spread into a wider image instead of clipping.
 - Milky Way (`MWSKY`): `public/tex/sky/milkyway_4k.webp`, and `milkyway_8k.webp` on desktops in Ultra quality whose GPU supports 8192 px textures. Both are made from NASA's Deep Star Maps 2020 `milkyway_2020_8k.exr` (celestial coordinates, bright stars omitted): linear values raised to the power 1/2.4, then WebP. To rebuild from another size, keep that encoding; the shader undoes it.
@@ -176,7 +187,7 @@ npm run deploy
 
 Workers Paid is what the original handoff specified for the scheduled jobs, because those runs download multi-megabyte catalogues. The static site can still be served if a scheduled run fails; the page keeps its built-in snapshots.
 
-GitHub integration, if you connect this repository in the Cloudflare dashboard: build command empty, deploy command `npx wrangler deploy`.
+GitHub integration, if you connect this repository in the Cloudflare dashboard: build command empty, deploy command `npx wrangler deploy` (it runs the page build itself).
 
 ## Cloudflare resources to configure separately
 
@@ -187,7 +198,7 @@ Create or confirm these in the Cloudflare account. This repo does not contain th
 | `LIVE` | Workers KV namespace `cosmossian-LIVE` (created; id in `wrangler.toml`) |
 | `API_LIMIT`, `REFRESH_LIMIT` | rate limiting bindings (declared in `wrangler.toml`) |
 | `REFRESH_KEY` | Worker secret (`wrangler secret put`) |
-| `TURNSTILE_SECRET` | Worker secret: secret key of the Turnstile widget "Cosmossian title screen" (site key is in `public/index.html`) |
+| `TURNSTILE_SECRET` | Worker secret: secret key of the Turnstile widget "Cosmossian title screen" (site key is in `app/index.html`) |
 | `ASSETS` | assets binding for `./public` (declared in `wrangler.toml`) |
 | Worker name `cosmossian` | Workers script |
 | Cron triggers `7 */3 * * *`, `*/30 * * * *` | scheduled triggers declared in `wrangler.toml` |

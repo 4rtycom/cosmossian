@@ -1,0 +1,21 @@
+/* ---------- icon rail on the right: one panel, every action except search and time; folds to the essentials ---------- */
+.rail{--rb:clamp(26px,calc((100vh - var(--lad-h,220px) - 150px)/15.5),40px);position:fixed;right:var(--gut-r);bottom:var(--gut-b);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.rail .ric{position:relative;flex:none;box-sizing:border-box;width:var(--rb);height:var(--rb);margin:0;padding:0;border-radius:11px;display:flex;align-items:center;justify-content:center;line-height:0;font-size:0;cursor:pointer;text-decoration:none;color:#c3cedd;background:transparent;border:1px solid transparent;transition:color .18s,background .18s,border-color .18s;touch-action:manipulation}
+.rail .ric[style*="--ic"]::after{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.rail .ric svg{width:17px;height:17px;display:block;flex:none}
+.rail .ric[style*="--ic"]::after{display:block;flex:none}
+.rail .ric.txt{font-size:21px;font-weight:300;line-height:1;touch-action:none;user-select:none}
+.rail .ric:hover,.rail .ric:focus-visible{color:#fff;background:rgba(255,255,255,.08)}
+.rail .ric:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.rail .ric.on{color:var(--cyan);background:rgba(0,210,255,.10)}
+.rail .ric.primary{color:var(--gold);background:rgba(255,170,0,.10);border-color:rgba(255,170,0,.45)}
+.rail .ric.primary:hover{background:rgba(255,170,0,.2)}
+.rail .ric.coffee{color:#ffd58a}
+.rail .raildiv{flex:none;width:60%;height:1px;background:var(--line);margin:3px 0}
+.rail .ric.railfold svg{transition:transform .25s ease}.rail:not(.folded) .ric.railfold svg{transform:rotate(180deg)}
+.rail.folded .sec{display:none}
+/* name of the button appears beside it on hover or keyboard focus */
+.rail .ric::before{content:attr(data-tip);position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.5px;font-weight:500;letter-spacing:.03em;color:var(--text);background:rgba(6,10,22,.94);border:1px solid var(--line);border-radius:8px;padding:5px 9px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}
+.rail .ric:hover::before,.rail .ric:focus-visible::before{opacity:1}
+@media (hover:none){.rail .ric::before{display:none}}
+body.cockpit .rail{display:none}

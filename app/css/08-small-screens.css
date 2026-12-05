@@ -1,0 +1,15 @@
+/* ---------- small screens ---------- */
+@media (max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:6px}}
+@media (max-width:640px){
+  .ckbar{flex-wrap:wrap!important;overflow:visible!important;row-gap:6px;width:calc(100vw - 16px);max-width:none!important;box-sizing:border-box;padding:6px!important}
+  .ckgrp{border-left:none;padding:0 2px;gap:4px;flex:1 1 auto;justify-content:center}.ckgrp:first-of-type{flex:1 1 100%;padding:0 2px}
+  .cklever{flex:1;min-width:0}
+  .ckbar button.ckkey,.ckbar a.ckkey{flex:1;min-width:0;height:44px;padding:6px 3px 5px}
+  .ckkey b{font-size:8.5px;letter-spacing:.06em}.ckkey kbd{display:none}
+}
+@media (max-height:440px){
+  .ckbar{padding:3px 6px!important;bottom:calc(2px + env(safe-area-inset-bottom,0px))}
+  .ckbar button.ckkey,.ckbar a.ckkey{height:34px;min-width:50px;padding:4px 6px;gap:3px}
+  .ckbar a.ckkey svg,.ckkey kbd{display:none}.cklever{row-gap:1px;min-width:84px}.cklever input::-webkit-slider-thumb{height:18px}
+}
+@media (prefers-reduced-motion:reduce){ .tele,#fade,#toast,.pill{transition:none} }
