@@ -159,7 +159,7 @@ Eclipses (`updateEclipses()`, and `cl_sunC` in `app/js/03-glsl.js`): each body t
 
 The Cosmic view draws the 2MASS Redshift Survey: 43,507 galaxies with measured redshifts (`public/data/galaxies-2mrs.bin`, 348 KB, loaded when the view is first opened; phones take the brightest 20,000). File layout: `2MRS`, count (uint32), distance step in Mpc (float32), magnitude offset and span (2 x float32), then 8 bytes per galaxy, brightest first: right ascension and declination (uint16 each, full circle and -90 to +90), distance (uint16 x step), Ks magnitude (uint8 over the span), one spare byte. It was packed from the galactic-coordinate table in github.com/caleb-andersen/zone-of-avoidance (MIT), which was built from VizieR J/ApJS/199/26 table 3 with H0 = 70; positions were checked against NGC 253, M87, the Perseus cluster and the Coma cluster. The illustrative cosmic web now starts where the survey thins out (a billion light-years).
 
-The Interstellar view shows the real Milky Way map behind the nearby stars instead of random background stars.
+The Interstellar view shows the real Milky Way map behind the nearby stars instead of random background stars. The black holes among our own galaxy's stars (Cygnus X-1, Gaia BH1, Gaia BH3, V404 Cygni, A0620-00) bend that same map (`uSkyTex` in `app/js/09-black-hole.js`); Sagittarius A* and the black holes in other galaxies keep a generated background, because their surroundings are not our sky.
 
 ## Terrain tiles
 
