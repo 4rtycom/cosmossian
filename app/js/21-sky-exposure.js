@@ -104,7 +104,8 @@ function setSkyZoom(i,quiet){SKYZ.i=i;const b=$('#bZoom');if(b){b.textContent='Z
 {const b=$('#bZoom');if(b)b.addEventListener('click',()=>{if(CK.on||!SKY.on){toast('Zoom works in the free view inside a star system');return;}setSkyZoom((SKYZ.i+1)%SKYZ.fov.length);});}
 // every frame: ease the exposure to the chosen mode and fade the faint light in daylight or when the eye is dazzled
 function skyxTick(on,ad,day){
-  if(!CK.on){if(!on&&SKYZ.i)setSkyZoom(0,true);const zf=SKYZ.fov[SKYZ.i];if(camera.fov!==zf){camera.fov*=Math.pow(zf/camera.fov,0.1);if(Math.abs(camera.fov-zf)<0.02)camera.fov=zf;camera.updateProjectionMatrix();}}const M=SKYX.modes[SKYX.mode];U_SKYE.value*=Math.pow(M.E/U_SKYE.value,0.07);if(Math.abs(U_SKYE.value-M.E)<M.E*0.002)U_SKYE.value=M.E;U_SKYSAT.value+=(M.sat-U_SKYSAT.value)*0.07;
+  skyfTick(performance.now());
+  if(!CK.on){if(!on&&SKYZ.i)setSkyZoom(0,true);const zf=SKYF.on&&SKYF.stage===0?SKYF.fov:SKYZ.fov[SKYZ.i];if(camera.fov!==zf){camera.fov*=Math.pow(zf/camera.fov,0.1);if(Math.abs(camera.fov-zf)<0.02)camera.fov=zf;camera.updateProjectionMatrix();}}const M=SKYF.on&&SKYF.stage===0?SKYX.modes.long:SKYX.modes[SKYX.mode];U_SKYE.value*=Math.pow(M.E/U_SKYE.value,0.07);if(Math.abs(U_SKYE.value-M.E)<M.E*0.002)U_SKYE.value=M.E;U_SKYSAT.value+=(M.sat-U_SKYSAT.value)*0.07;
   {const hd=tier==='neighborhood'&&!CK.on;if(hd&&!MWSKY.state&&!window.__intro)loadMilkyWay();if(MWSKY.hood){MWSKY.hood.visible=hd;if(hd)MWSKY.hood.position.copy(camera.position);}}
   if(tier==='universe'&&!SURVEY.state&&!window.__intro)loadSurvey();
   if(!on)return;if(!MWSKY.state&&!window.__intro)loadMilkyWay();

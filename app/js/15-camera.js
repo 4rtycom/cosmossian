@@ -15,6 +15,8 @@ function poseFor(alt,th,ph,outPos,outQ){
   _m4.makeBasis(_x,_up,_z);outQ.setFromRotationMatrix(_m4);
 }
 const _p=new V3(),_q=new THREE.Quaternion(),_d0=new V3(),_d1=new V3();
+// the flight from a star system's sky to a galaxy (21b-sky-flight.js); rollNow is a camera roll that eases away after the hand-over
+const SKYF={on:false,stage:0,rollNow:0,capture:false};
 function updateCamera(dt){
   freeKeys(dt);
   const k=1-Math.exp(-dt*4.5);
@@ -30,6 +32,7 @@ function updateCamera(dt){
     camera.quaternion.copy(f.q0).slerp(_q,ease(Math.min(1,f.t*1.25)));
     if(f.t>=1)C.flight=null;
   }else{camera.position.copy(_p);camera.quaternion.copy(_q);}
+  if(SKYF.rollNow)camera.rotateZ(SKYF.rollNow);
 }
 function startFlight(dur){C.flight={p0:camera.position.clone(),q0:camera.quaternion.clone(),t:0,dur};}
 // Free view: the camera circles a point in space instead of a body (used in star systems until something is selected)

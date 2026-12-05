@@ -125,7 +125,7 @@ function frame(now){
   if(CK.on)cockpitRender(dt);
   G_EXP.value+=((tier==='universe'?0.62:1)-G_EXP.value)*Math.min(1,dt*3);
   if(useBloom){if(HDR.on)bloom.highPassUniforms.uCap.value=(tier==='solar'||tier==='exo'||tier==='surface')?3:1;bloom.threshold=CK.on?0.93:tier==='surface'?0.86:0.72;bloom.strength=CK.on?0.32:tier==='neb'?0.5:tier==='bh'?0.8:tier==='universe'?0.38:tier==='surface'?0.4:0.55;bloom.render(renderer,null,rtMain,dt,false);postRender(performance.now()/1000);}
-  updateLabels();
+  updateLabels();skyfAfterFrame();
   if(CK.on){drawHUD();drawWarp(dt);ckBoundaries(dt);}
   teleT+=dt;if(teleT>0.25){teleT=0;telemetry();
     epochEl.textContent=cosmicTier()?'+'+fmt(U_COSMIC.value,1)+' million years':new Date((simJD-2440587.5)*86400000).toISOString().replace('T',' ').slice(0,16);
@@ -138,7 +138,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment
