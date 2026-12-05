@@ -88,7 +88,20 @@ async function route(request, env, ctx) {
   }
   if (m !== 'GET' && m !== 'HEAD') return text('method not allowed', 405, { Allow: 'GET, HEAD' });
   if (p === '/' || p === '/index.html') return page(request, env);
+  // terrain tiles that are not files in public/tiles/ come from the R2 bucket (binding TILES)
+  if (p.startsWith('/tiles/')) return tile(request, env, p);
   return env.ASSETS.fetch(request);
+}
+
+// Terrain tiles: /tiles/<body>/<kind>/<level>/<row>/<col>.png. The shallow levels are files in public/tiles/ and never reach this
+// function; deeper levels are objects of the same name (without "tiles/") in the R2 bucket. A tile never changes once written.
+async function tile(request, env, p) {
+  const m = /^\/tiles\/([a-z]{2,12}\/[a-z]{2,12}\/\d\/\d{1,3}\/\d{1,3}\.png)$/.exec(p);
+  if (!m || !env.TILES) return text('not found', 404);
+  const obj = await env.TILES.get(m[1]);
+  if (!obj) return text('not found', 404);
+  return secure(new Response(request.method === 'HEAD' ? null : obj.body, { headers: {
+    'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'ETag': obj.httpEtag } }));
 }
 
 async function earthToday(env) {
