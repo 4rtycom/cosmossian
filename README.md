@@ -14,6 +14,7 @@ cosmossian/
   app/js/               # scripts: intro.js (title screen) and 00-core.js to 28-frame-loop.js (the explorer)
   app/data/             # built-in data snapshots written into the page
   tools/build.mjs       # builds public/index.html from app/
+  tools/shots.mjs       # saves a fixed set of pictures, to compare two versions
   public/index.html     # built file, not in git
   public/logo.png
   public/data/          # stars, constellations, deep-sky objects
@@ -28,6 +29,10 @@ cosmossian/
 `public/index.html` is the site, and it is a built file: do not edit it, edit the parts in `app/`. `node tools/build.mjs` (or `npm run build`) puts every `{{include path}}` in `app/index.html` in place and writes the result. Nothing is minified or rewritten. `wrangler dev` and `wrangler deploy` run the build first (`[build]` in `wrangler.toml`), and `wrangler dev` builds again whenever a file in `app/` changes.
 
 The files in `app/js/` numbered `00` to `28` are consecutive pieces of one script, in that order, inside one function that starts in `00-core.js` and ends in `28-frame-loop.js`. They share its variables, so a piece is not a module and cannot be loaded alone. Each piece starts at one of the `/* ===== NAME ===== */` headings.
+
+### Comparing two versions by eye
+
+`node tools/shots.mjs <name>` builds the page, opens it in a headless browser and saves the same 14 views every time (Solar System, Andromeda in three settings, the galactic centre, Sirius, Earth, Saturn, the Sun, the Orion Nebula, Sagittarius A*, the Milky Way, the universe, the nearby stars) in `shots/<name>/`. Run it before and after a change and compare the folders. It also reports script and shader errors. It needs Playwright, which is not a project dependency; the first lines of the script say how to install it. The tool reaches the explorer through `window.__dbg`, which exists only when the address contains `?debug`.
 
 The page loads Three.js from `public/lib/` and Google fonts. Local catalogues are `data/stars.json`, `data/constellations.json`, and `data/dso.json`. Planet textures load from `tex/`. Cockpit photos load from `deck/`.
 

@@ -133,6 +133,8 @@ function frame(now){
   if(fpsT>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;fpsT=0;if(!autoDropped&&quality==='ultra'&&fps<24){autoDropped=true;setQuality('hd');toast('Switched to Smooth quality for faster frames. Tap Quality to switch back.',4000);}}
 }
 await yieldUI();
+// for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,select,goTier,goFocus,enterBH,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment
