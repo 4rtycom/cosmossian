@@ -23,6 +23,38 @@ varying vec3 vObj;
 // the part of the Sun's disc that is covered is the light that is lost. This gives the dark core and the wide half-shadow of a real eclipse
 // without any special cases. uOccTint is the dim red light Earth's air bends into its shadow (the Moon's copper colour in a lunar eclipse).
 uniform vec4 uOcc[4];uniform vec4 uSunT;uniform float uOccN;uniform vec3 uOccTint;
+// Air. Sunlight is scattered on its way through an atmosphere: by the gas itself, strongest for blue light (Rayleigh), and by haze and
+// dust, mostly forwards (Mie). cl_sky adds up the light scattered toward the eye along a line of sight, from C + D*t0 to C + D*t1,
+// with the planet's radius as 1 and its centre at the origin; each step asks how much sunlight reaches that spot (less when the Sun is
+// low and its light has crossed more air, none in the planet's shadow) and how much of it then survives the way to the eye.
+// This one sum gives the thin blue rim from space, haze over the day side, a blue sky from the ground and red sunsets.
+//  uSkyR: Rayleigh scattering per planet radius at the ground (rgb) and its scale height (w, in radii)
+//  uSkyM: the same for haze and dust;  uSkyA: light the haze absorbs (rgb, per radius)
+//  uSkyP: top of the air (x, radii), forward-scattering strength g (y), sunlight strength (z), 1 when this body has such air (w)
+uniform vec4 uSkyR,uSkyM,uSkyP;uniform vec3 uSkyA;
+#ifndef SKY_NV
+#define SKY_NV 8
+#define SKY_NL 5
+#endif
+vec2 cl_rho(float h){return exp(-max(h,0.)/vec2(uSkyR.w,uSkyM.w));} // how dense the gas (x) and the haze (y) are at height h
+// mean density along a stretch between two heights: exact when density falls off exponentially, so a few long steps are enough
+vec2 cl_lm(vec2 a,vec2 b){vec2 d=log(max(a,vec2(1e-30))/max(b,vec2(1e-30)));return vec2(abs(d.x)<1e-3?a.x:(a.x-b.x)/d.x,abs(d.y)<1e-3?a.y:(a.y-b.y)/d.y);}
+vec3 cl_skyDepth(vec3 X,vec3 L){ // optical depth from X toward the Sun (x: gas, y: haze), z: 0 in the planet's shadow
+ float b=dot(X,L),c=dot(X,X);float sh=1.;
+ if(b<0.){float imp=sqrt(max(c-b*b,0.));sh=smoothstep(0.999,1.004,imp);if(sh<=0.)return vec3(0.);}
+ float tl=-b+sqrt(max(b*b-c+uSkyP.x*uSkyP.x,0.)),dl=tl/float(SKY_NL);vec2 o=vec2(0.),ra=cl_rho(length(X)-1.);
+ for(int j=1;j<=SKY_NL;j++){vec2 rb=cl_rho(length(X+L*(float(j)*dl))-1.);o+=cl_lm(ra,rb)*dl;ra=rb;}
+ return vec3(o,sh);}
+vec3 cl_sunAtGround(vec3 p,vec3 L){vec3 d=cl_skyDepth(p*1.00002,L);return exp(-(uSkyR.rgb*d.x+(uSkyM.rgb*1.1+uSkyA)*d.y))*d.z;} // colour of the sunlight that reaches the ground at p
+vec3 cl_sky(vec3 C,vec3 D,float t0,float t1,vec3 L,float jit,out vec3 trans){
+ float ds=(t1-t0)/float(SKY_NV);vec2 o=vec2(0.),ra=cl_rho(length(C+D*t0)-1.);vec3 sR=vec3(0.),sM=vec3(0.);vec3 extM=uSkyM.rgb*1.1+uSkyA;
+ float mu=dot(D,L),g=uSkyP.y;float pR=0.0596831*(1.+mu*mu),pM=0.1193662*(1.-g*g)*(1.+mu*mu)/((2.+g*g)*pow(max(1.+g*g-2.*g*mu,1e-4),1.5));
+ for(int i=1;i<=SKY_NV;i++){float tb=t0+ds*float(i);vec2 rb=cl_rho(length(C+D*tb)-1.);vec2 d=cl_lm(ra,rb)*ds;ra=rb;o+=d*0.5;
+  vec3 l=cl_skyDepth(C+D*(tb-(0.35+0.3*jit)*ds),L);if(l.z>0.){vec3 att=exp(-(uSkyR.rgb*(o.x+l.x)+extM*(o.y+l.y)))*l.z;sR+=att*d.x;sM+=att*d.y;}o+=d*0.5;}
+ trans=exp(-(uSkyR.rgb*o.x+extM*o.y));
+ return uSkyP.z*(sR*uSkyR.rgb*pR+sM*uSkyM.rgb*pM);}
+float cl_h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+
 vec3 cl_sunC(vec3 p){
  if(uOccN<0.5)return vec3(1.);
  float f=1.;vec3 vs=uSunT.xyz-p;float ds=length(vs);vec3 us=vs/ds;float as=asin(clamp(uSunT.w/ds,0.,1.));
@@ -272,11 +304,14 @@ void main(){
  float fr=0.02+0.98*pow(1.-max(dot(N,V),0.),5.);
  float sp=(pow(max(dot(N,Hh),0.),260.)*1.15+pow(max(dot(N,Hh),0.),28.)*0.10)*spec*geo*(1.-cshadow);
  vec3 ec=cl_sunC(p);float ecl=(ec.r+ec.g+ec.b)/3.;
- vec3 lit=col*(diff*1.05*ec+0.012)+vec3(1.0,0.95,0.85)*sp*ecl+uRim*fr*spec*0.35*smoothstep(-0.2,0.4,gL)*ecl+emit;
- if(uAtm>0.){float mu2=max(dot(p,V),0.02);float tau=uAtm*min(length(uCamObj-vObj)/0.06,1./(mu2+0.1));vec3 ext=exp(-tau*vec3(0.5,0.75,1.1));lit=lit*ext+uRim*(1.-ext)*1.1*smoothstep(-0.25,0.35,gL)*ecl;}
+ vec3 sunG=uSkyP.w>0.5?cl_sunAtGround(p,L)*1.12:vec3(1.);
+ vec3 lit=col*(diff*1.05*ec*sunG+0.012)+vec3(1.0,0.95,0.85)*sp*ecl*sunG+uRim*fr*spec*0.35*smoothstep(-0.2,0.4,gL)*ecl+emit;
+ if(uSkyP.w>0.5){vec3 Dv=normalize(vObj-uCamObj);float bb=dot(uCamObj,Dv),cc=dot(uCamObj,uCamObj)-uSkyP.x*uSkyP.x;float t0=max(-bb-sqrt(max(bb*bb-cc,0.)),0.),t1=length(vObj-uCamObj);
+  vec3 tr;vec3 ins=cl_sky(uCamObj,Dv,t0,max(t1,t0),L,cl_h21(gl_FragCoord.xy),tr)*ecl;lit=pow(pow(max(lit,0.),vec3(2.2))*tr+ins,vec3(0.4545));}
+ else if(uAtm>0.){float mu2=max(dot(p,V),0.02);float tau=uAtm*min(length(uCamObj-vObj)/0.06,1./(mu2+0.1));vec3 ext=exp(-tau*vec3(0.5,0.75,1.1));lit=lit*ext+uRim*(1.-ext)*1.1*smoothstep(-0.25,0.35,gL)*ecl;}
  float fres=pow(1.0-max(dot(p,V),0.),4.);
- lit+=uRim*fres*smoothstep(-0.25,0.5,gL)*0.8*ecl;
- lit=mix(lit,lit*vec3(1.1,0.72,0.5),smoothstep(0.25,0.0,gL)*geo*step(0.01,length(uRim))*0.5);
+ if(uSkyP.w<0.5)lit+=uRim*fres*smoothstep(-0.25,0.5,gL)*0.8*ecl;
+ if(uSkyP.w<0.5)lit=mix(lit,lit*vec3(1.1,0.72,0.5),smoothstep(0.25,0.0,gL)*geo*step(0.01,length(uRim))*0.5);
  gl_FragColor=vec4(lit,1.0);
  #endif
 }`;
@@ -370,7 +405,9 @@ void main(){
  c=mix(c,c*vec3(1.0,0.68,0.48),smoothstep(0.3,0.0,ndl)*lit);
  float cr=length(uCamObj);if(cr<1.0)c*=0.5+0.2*lit;
  a*=smoothstep(0.0002,0.0012,abs(cr-1.0));
- {vec3 ec=cl_sunC(p);c*=(ec.r+ec.g+ec.b)/3.;}
+ {vec3 ec=cl_sunC(p);float ecl=(ec.r+ec.g+ec.b)/3.;c*=ecl;
+  if(uSkyP.w>0.5){c*=mix(vec3(1.),cl_sunAtGround(p,L)*1.12,lit);vec3 Dv=normalize(vObj-uCamObj);float bb=dot(uCamObj,Dv),cc=dot(uCamObj,uCamObj)-uSkyP.x*uSkyP.x;float t0=max(-bb-sqrt(max(bb*bb-cc,0.)),0.),t1=length(vObj-uCamObj);
+   vec3 tr;vec3 ins=cl_sky(uCamObj,Dv,t0,max(t1,t0),L,cl_h21(gl_FragCoord.xy),tr)*ecl;c=pow(pow(max(c,0.),vec3(2.2))*tr+ins,vec3(0.4545));}}
  c+=vec3(0.78,0.85,1.)*bolt*2.5;
  gl_FragColor=vec4(c,max(a*(0.2+0.8*lit),bolt*0.9));
 }`;
@@ -380,6 +417,10 @@ uniform vec3 uSunObj,uCamObj,uColor;uniform float uShell,uH,uStrength;
 void main(){
  #include <logdepthbuf_fragment>
  vec3 P=vObj*uShell;vec3 C=uCamObj*uShell;vec3 D=normalize(P-C);
+ if(uSkyP.w>0.5){vec3 L=normalize(uSunObj);float b=dot(C,D),top=uSkyP.x;float dt=b*b-dot(C,C)+top*top;if(dt<=0.)discard;
+  float t0=max(-b-sqrt(dt),0.),t1=-b+sqrt(dt);float dp=b*b-dot(C,C)+1.;if(dp>0.&&-b-sqrt(dp)>0.)t1=-b-sqrt(dp);if(t1<=t0)discard;
+  vec3 tr;vec3 ins=cl_sky(C,D,t0,t1,L,cl_h21(gl_FragCoord.xy),tr);vec3 ec=cl_sunC(normalize(C+D*(0.5*(t0+t1))));
+  gl_FragColor=vec4(pow(ins*(ec.r+ec.g+ec.b)/3.,vec3(0.4545)),1.0);return;}
  float tc=max(-dot(C,D),0.);vec3 cl=C+D*tc;float dmin=length(cl);
  float g=exp(-max(dmin-1.0,0.)/uH);
  vec3 L=normalize(uSunObj);
@@ -433,23 +474,35 @@ vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.;if(r2>1.)discard;gl_FragColor=vec4
 }
 function extOpts(m){m.extensions={derivatives:true,fragDepth:true};return m;}
 const C3=a=>new V3(a[0],a[1],a[2]);
+// Air for the worlds where it is modelled physically. Scattering is given per metre at the ground, heights in kilometres.
+// Earth's are measured values. Mars (dust), Venus (haze above the cloud tops) and Titan (deep orange haze under a blue outer layer) are
+// set to match how those worlds look from space; they are not measurements.
+const SKY_AIR={
+ earth:{R:[5.8e-6,13.5e-6,33.1e-6],HR:8,M:[6e-6,6e-6,6e-6],HM:1.2,A:[0,0,0],g:0.76,top:80},
+ mars:{R:[19.9e-6,13.6e-6,5.75e-6],HR:10.4,M:[8e-6,6.5e-6,4.5e-6],HM:11,A:[0,1.2e-6,3.5e-6],g:0.7,top:90},
+ venus:{R:[1.5e-6,3.2e-6,6.5e-6],HR:5,M:[9e-6,8.5e-6,6.5e-6],HM:5,A:[0,0.3e-6,2e-6],g:0.75,top:45},
+ titan:{R:[0.5e-6,1.2e-6,3.2e-6],HR:70,M:[3.2e-6,2.4e-6,1.2e-6],HM:60,A:[0.1e-6,1.2e-6,4.5e-6],g:0.6,top:520}};
+// steps along the line of sight and toward the Sun: fewer on phones and tablets, where the picture is small and the GPU slower
+const SKY_DEF=matchMedia('(pointer:coarse)').matches?{SKY_NV:5,SKY_NL:3}:{SKY_NV:8,SKY_NL:5};
+const skyU=(sky,Rkm)=>{const m=Rkm*1000,v=a=>a.map(x=>x*m);return{uSkyR:{value:sky?new THREE.Vector4(...v(sky.R),sky.HR/Rkm):new THREE.Vector4(0,0,0,1)},uSkyM:{value:sky?new THREE.Vector4(...v(sky.M),sky.HM/Rkm):new THREE.Vector4(0,0,0,1)},
+  uSkyA:{value:sky?new V3(...v(sky.A)):new V3()},uSkyP:{value:sky?new THREE.Vector4(1+sky.top/Rkm,sky.g,3.3,1):new THREE.Vector4(1.01,0.7,0,0)}};};
 const eclU=()=>({uOcc:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uSunT:{value:new THREE.Vector4(1,0,0,0)},uOccN:{value:0},uOccTint:{value:new V3()}});
-function planetMaterial(s){
-  return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:PLANET_FRAG,defines:{PTYPE:s.type|0},uniforms:{
-    uType:{value:s.type},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3(0,0,5)},...eclU(),
+function planetMaterial(s,sky,Rkm){
+  return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:PLANET_FRAG,defines:{PTYPE:s.type|0,...SKY_DEF},uniforms:{
+    uType:{value:s.type},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3(0,0,5)},...eclU(),...skyU(sky,Rkm),
     uColA:{value:C3(s.A||[.5,.5,.5])},uColB:{value:C3(s.B||[.3,.3,.3])},uColC:{value:C3(s.C||[.7,.7,.7])},uColD:{value:C3(s.D||[.2,.2,.2])},
     uRim:{value:C3(s.rim||[0,0,0])},uStormCol:{value:C3(s.stormCol||[0,0,0])},
     uP1:{value:new THREE.Vector4(...(s.P1||[0,0,0,0]))},uP2:{value:new THREE.Vector4(...(s.P2||[0,0,0,0]))},uStorm:{value:new THREE.Vector4(...(s.storm||[0,0,0,0]))},
     uMapA:{value:null},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
 }
-function cloudMaterial(seed,cover,op){
-  return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{
-    ...eclU(),uMapC:{value:null},uReal:{value:0},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uOct:{value:6},uTime:{value:0},uSeed:{value:seed},uCover:{value:cover},uOpacity:{value:op}}}));
+function cloudMaterial(seed,cover,op,sky,Rkm){
+  return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,defines:{...SKY_DEF},transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{
+    ...eclU(),...skyU(sky,Rkm),uMapC:{value:null},uReal:{value:0},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uOct:{value:6},uTime:{value:0},uSeed:{value:seed},uCover:{value:cover},uOpacity:{value:op}}}));
 }
-function atmoMaterial(color,H,strength){
-  const shell=1+H*4;
-  return [extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:ATMO_FRAG,transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,uniforms:{
-    ...eclU(),uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uColor:{value:C3(color)},uShell:{value:shell},uH:{value:H},uStrength:{value:strength}}})),shell];
+function atmoMaterial(color,H,strength,sky,Rkm){
+  const shell=sky?(1+sky.top/Rkm)*1.002:1+H*4;
+  return [extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:ATMO_FRAG,defines:{...SKY_DEF},transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,uniforms:{
+    ...eclU(),...skyU(sky,Rkm),uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uColor:{value:C3(color)},uShell:{value:shell},uH:{value:H},uStrength:{value:strength}}})),shell];
 }
 
 await yieldUI();

@@ -33,7 +33,7 @@ The files in `app/js/` numbered `00` to `28` are consecutive pieces of one scrip
 
 ### Comparing two versions by eye
 
-`node tools/shots.mjs <name>` builds the page, opens it in a headless browser and saves the same 14 views every time (Solar System, Andromeda in three settings, the galactic centre, Sirius, Earth, Saturn, the Sun, the Orion Nebula, Sagittarius A*, the Milky Way, the universe, the nearby stars) in `shots/<name>/`. Run it before and after a change and compare the folders. It also reports script and shader errors. It needs Playwright, which is not a project dependency; the first lines of the script say how to install it. The tool reaches the explorer through `window.__dbg`, which exists only when the address contains `?debug`.
+`node tools/shots.mjs <name>` builds the page, opens it in a headless browser and saves the same 18 views every time (the sky, planets, the Sun, a nebula, a black hole, the galaxy and universe views, the space station, the cockpit, Earth from low orbit and from 10 km) in `shots/<name>/`. Run it before and after a change and compare the folders. It also reports script and shader errors. It needs Playwright, which is not a project dependency; the first lines of the script say how to install it. The tool reaches the explorer through `window.__dbg`, which exists only when the address contains `?debug`.
 
 ### three.js
 
@@ -152,6 +152,10 @@ The scene's ground plane is the ecliptic. Catalogue directions are equatorial, a
 Eclipses (`updateEclipses()`, and `cl_sunC` in `app/js/03-glsl.js`): each body that can be eclipsed is told where the Sun and the bodies in front of it are, at true distances with its own radius as 1, and the surface, cloud and atmosphere shaders work out how much of the Sun's disc is covered at each point. This covers the Moon's shadow on Earth, Earth's shadow on the Moon, and Jupiter with its four large moons.
 
 `node tools/check-sky.mjs` measures the drawn scene against the library and published values: Polaris, planet directions, the Moon, Saturn's rings, Jupiter's moons, the track of the 2 August 2027 solar eclipse and a total lunar eclipse.
+
+## Atmospheres
+
+Earth, Mars, Venus and Titan use single-scattering air (`cl_sky` in `app/js/03-glsl.js`, parameters in `SKY_AIR`): Rayleigh and Mie scattering summed along the line of sight, with the sunlight at each step reduced by the air it crossed and cut off in the planet's shadow. The same function is used three times, so they agree: the surface shader (air between eye and ground, and the colour of the sunlight that reaches the ground), the cloud shader, and the shell beyond the planet's edge. Earth's coefficients are measured values; the others are tuned by eye. Density between two steps is averaged exactly for an exponential fall-off, so 8 steps (5 on phones) are enough. Bodies without an entry in `SKY_AIR` keep the older rim glow. Not included: light scattered more than once, ozone, and terrain height.
 
 ## Sky exposure, Milky Way and deep-sky light
 

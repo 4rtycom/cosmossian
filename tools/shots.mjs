@@ -82,6 +82,9 @@ await run(() => window.__dbg.goTier('universe')); await shot('13-universe', 10);
 await run(() => window.__dbg.goTier('neighborhood')); await shot('14-nearby-stars', 8);
 await run(() => window.__dbg.goTier('solar')); await wait(only.length ? 1 : 3);
 await run(() => window.__dbg.flyToISS()); await shot('15-space-station', 14);
+await run(() => window.__dbg.goFocus('body:earth')); await wait(only.length ? 3 : 6);
+await run(() => { const D = window.__dbg; D.C.gTh -= 0.6; D.C.gAlt = D.bodies.earth.R * 0.06; }); await shot('17-earth-low-orbit', 6);
+await run(() => { const D = window.__dbg; D.C.gAlt = D.bodies.earth.R * 0.0016; }); await shot('18-earth-sky-10km', 6);
 await run(() => window.__dbg.goTier('solar')); await wait(only.length ? 1 : 3);
 await page.click('#bCockpit'); await shot('16-cockpit', 10);
 

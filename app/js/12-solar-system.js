@@ -66,16 +66,17 @@ function makeBody(o){
   // its equatorial frame matches the one satellite orbits are given in. The Sun and the other planets point their north pole where the
   // IAU gives it (o.pole: right ascension and declination, J2000), so Saturn's rings open to Earth as they really do. Others keep a generic lean.
   const tilt=new THREE.Group();if(o.key==='earth')tilt.rotation.x=-(o.tilt||0)*DEG;else if(o.pole)tilt.quaternion.setFromUnitVectors(new V3(0,1,0),catDir(o.pole[0],o.pole[1]).applyQuaternion(SKYQ));else tilt.rotation.z=(o.tilt||0)*DEG;pivot.add(tilt);
-  const mesh=new THREE.Mesh(o.geo||SPHERE_HI,planetMaterial(o.sh));mesh.scale.setScalar(o.R);tilt.add(mesh);
+  const sky=o.sys==='sol'?SKY_AIR[o.key]:null;o.air=sky||null;
+  const mesh=new THREE.Mesh(o.geo||SPHERE_HI,planetMaterial(o.sh,sky,o.Rkm));mesh.scale.setScalar(o.R);tilt.add(mesh);
   const body=Object.assign(o,{pivot,tilt,mesh,spin:Math.random()*TAU,extras:[]});
   shaderMeshes.push({mesh,body});
   const hit=new THREE.Mesh(SPHERE_LO,HIT_MAT);hit.scale.setScalar(Math.max(o.R*1.6,o.kind==='moon'?o.R*2.4:0.5));hit.userData.pick={type:'body',key:o.key};pivot.add(hit);body.hit=hit;
-  if(o.atmo){const [m,shell]=atmoMaterial(o.atmo[0],o.atmo[1],o.atmo[2]);const a=new THREE.Mesh(SPHERE_MD,m);a.scale.setScalar(o.R*shell);tilt.add(a);shaderMeshes.push({mesh:a,body,atmo:true});}
+  if(o.atmo){const [m,shell]=atmoMaterial(o.atmo[0],o.atmo[1],o.atmo[2],sky,o.Rkm);const a=new THREE.Mesh(SPHERE_MD,m);a.scale.setScalar(o.R*shell);tilt.add(a);shaderMeshes.push({mesh:a,body,atmo:true});}
   if(o.sh&&o.sh.type===3){const fm=extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FLARE_FRAG,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
       uniforms:{uCamObj:{value:new V3()},uTint:{value:C3(o.sh.A||[1,1,1])},uTime:{value:0}}}));const f=new THREE.Mesh(SPHERE_MD,fm);f.scale.setScalar(o.R*1.14);tilt.add(f);shaderMeshes.push({mesh:f,body,flare:true});}
   if(o.key==='earth'){const am=extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:AURORA_FRAG,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
       uniforms:{uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uTime:{value:0},uOvOn:{value:0},uSpin:{value:0},uOv:{value:null}}}));const au=new THREE.Mesh(SPHERE_MD,am);au.scale.setScalar(o.R*1.016);tilt.add(au);shaderMeshes.push({mesh:au,body,aurora:true});}
-  if(o.clouds){o.clouds.forEach((c,i)=>{const cm=new THREE.Mesh(SPHERE_HI,cloudMaterial(o.sh.seed+i*7.3,c[0],c[1]));cm.scale.setScalar(o.R*(1.0013+i*0.0006));cm.renderOrder=2+i;tilt.add(cm);shaderMeshes.push({mesh:cm,body,cloud:true,drift:i?0.6:1.0});body.extras.push(cm);});}
+  if(o.clouds){o.clouds.forEach((c,i)=>{const cm=new THREE.Mesh(SPHERE_HI,cloudMaterial(o.sh.seed+i*7.3,c[0],c[1],sky,o.Rkm));cm.scale.setScalar(o.R*(1.0013+i*0.0006));cm.renderOrder=2+i;tilt.add(cm);shaderMeshes.push({mesh:cm,body,cloud:true,drift:i?0.6:1.0});body.extras.push(cm);});}
   {const bc=new THREE.Sprite(new THREE.SpriteMaterial({map:o.kind==='star'?TEX_STAR:TEX_GLOW,color:o.kind==='star'?new THREE.Color(o.key==='sun'?'#fff6ec':(o.color||'#ffffff')).lerp(new THREE.Color(0xffffff),o.key==='sun'?0:0.5):new THREE.Color(o.color||'#ffffff'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:false}));bc.visible=false;bc.renderOrder=6;bc.layers.set(1);pivot.add(bc);body.beacon=bc;}
   bodies[o.key]=body;return body;
 }
