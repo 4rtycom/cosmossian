@@ -126,7 +126,13 @@ The sky in a star system is drawn in real brightness ratios under one exposure v
 - Milky Way (`MWSKY`): `public/tex/sky/milkyway_4k.webp`, and `milkyway_8k.webp` on desktops in Ultra quality whose GPU supports 8192 px textures. Both are made from NASA's Deep Star Maps 2020 `milkyway_2020_8k.exr` (celestial coordinates, bright stars omitted): linear values raised to the power 1/2.4, then WebP. To rebuild from another size, keep that encoding; the shader undoes it.
 - Deep-sky light (`buildDeepSkyLight`): one quad per galaxy, globular cluster and nebula in `data/dso.json`, lying on the sky at its true angular size, with brightness from its catalogue magnitude. Shapes are profiles (disk and bulge, cluster, cloud, shell). Axis ratio, position angle and bulge strength for the larger galaxies are in `DSO_SHAPE`. The Magellanic Clouds are left to the Milky Way map, which contains them.
 
-Not done yet: the picture is still 8 bits per channel (each sky layer applies its own soft roll-off), and galaxies have no photographic detail.
+Not done yet: galaxies have no photographic detail.
+
+## High dynamic range
+
+In Ultra quality on desktops (WebGL 2 with `EXT_color_buffer_float`), the scene is drawn into a 16-bit floating-point target (`rtMain`, `HDR.on`), so light brighter than white is kept until the final step instead of being cut off as it is drawn. The final shader (`POST`) rolls highlights off smoothly toward white. The glow pass also works in floating point and counts light above white up to a limit (`uCap`): 3 inside a star system, so bright stars and the Sun glare more than faint ones, and 1 in the nebula, black hole, galaxy and universe views, which keeps the look they were tuned for. Stars write their real light, up to 24 times white. Phones, Smooth quality and browsers without floating-point targets keep the 8-bit picture. `?hdr=0` and `?hdr=1` in the address force either.
+
+Not done yet: one exposure for the whole picture. The Milky Way and deep-sky layers still apply their own roll-off, and planets and the Sun are not yet in physical units.
 
 ## TV mode
 

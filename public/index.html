@@ -908,20 +908,37 @@ addEventListener('resize',resize);resize();
 
 /* ================= BLOOM ================= */
 let rtMain=null,bloom=null;
+// High dynamic range: on desktops the picture is kept in 16-bit floating point until the last step, so light brighter than white is not
+// cut off when it is drawn. Bright stars and the Sun then glare in proportion to their real brightness, and highlights roll off smoothly.
+// Phones and browsers without floating-point targets keep the 8-bit picture. Add ?hdr=0 or ?hdr=1 to the address to force either.
+const HDR={on:false};
 function bloomOn(){return quality==='ultra'&&!!THREE.UnrealBloomPass;}
 function ensureBloom(){if(!bloomOn())return false;const v=renderer.getDrawingBufferSize(new THREE.Vector2());
-  if(!rtMain){const RT=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;rtMain=new RT(v.x,v.y,{format:THREE.RGBAFormat});
-    bloom=new THREE.UnrealBloomPass(new THREE.Vector2(v.x,v.y),0.55,0.42,0.72);bloom.renderToScreen=false;rtMain.userData={w:v.x,h:v.y};}
+  if(!rtMain){const RT=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;HDR.on=!!(renderer.capabilities.isWebGL2&&renderer.extensions.get('EXT_color_buffer_float'))&&!/[?&]hdr=0/.test(location.search)&&(/[?&]hdr=1/.test(location.search)||!!window.__uhdW||(matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches));
+    rtMain=new RT(v.x,v.y,{format:THREE.RGBAFormat,type:HDR.on?THREE.HalfFloatType:THREE.UnsignedByteType});
+    bloom=new THREE.UnrealBloomPass(new THREE.Vector2(v.x,v.y),0.55,0.42,0.72);bloom.renderToScreen=false;rtMain.userData={w:v.x,h:v.y};
+    if(HDR.on){[bloom.renderTargetBright].concat(bloom.renderTargetsHorizontal,bloom.renderTargetsVertical).forEach(r=>{r.texture.type=THREE.HalfFloatType;});
+      // the glow takes light above white into account, but gently: up to uCap times white. In a star system that is 3, so bright stars and the Sun
+      // glare more than faint ones; the galaxy and universe views, tuned for the 8-bit picture, keep 1 and so their look
+      bloom.highPassUniforms.uCap={value:3};
+      bloom.materialHighPassFilter.fragmentShader=`uniform sampler2D tDiffuse;uniform vec3 defaultColor;uniform float defaultOpacity,luminosityThreshold,smoothWidth,uCap;varying vec2 vUv;
+void main(){vec4 texel=texture2D(tDiffuse,vUv);texel.rgb=max(texel.rgb,0.);float v=dot(texel.rgb,vec3(0.299,0.587,0.114));
+ if(v>1.)texel.rgb*=(1.+(uCap-1.)*(1.-exp(-(v-1.)/max(uCap-1.,0.001))))/v;
+ float alpha=smoothstep(luminosityThreshold,luminosityThreshold+smoothWidth,v);gl_FragColor=mix(vec4(defaultColor,defaultOpacity),texel,alpha);}`;bloom.materialHighPassFilter.needsUpdate=true;}
+    POST.uniforms.uHDR.value=HDR.on?1:0;}
   if(rtMain.userData.w!==v.x||rtMain.userData.h!==v.y){rtMain.setSize(v.x,v.y);bloom.setSize(v.x,v.y);rtMain.userData={w:v.x,h:v.y};}
   return true;}
-const POST=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uVig:{value:1},uCA:{value:1}},
+const POST=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uVig:{value:1},uCA:{value:1},uHDR:{value:0}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D tD;uniform vec2 uRes;uniform float uT,uVig,uCA;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tD;uniform vec2 uRes;uniform float uT,uVig,uCA,uHDR;varying vec2 vUv;
 vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);}
 void main(){vec2 c=vUv-0.5;float r2=dot(c,c);vec2 off=c*r2*0.010*uCA;
- vec3 col=vec3(texture2D(tD,vUv+off).r,texture2D(tD,vUv).g,texture2D(tD,vUv-off).b);
+ vec3 col=max(vec3(texture2D(tD,vUv+off).r,texture2D(tD,vUv).g,texture2D(tD,vUv-off).b),0.);
  float l0=dot(col,vec3(.2126,.7152,.0722));float l1=mix(l0,aces(vec3(l0*1.3)).x,0.55);col*=l1/max(l0,1e-4);
- float l=dot(col,vec3(.2126,.7152,.0722));col=clamp(mix(vec3(l),col,1.08),0.,1.);
+ float l=dot(col,vec3(.2126,.7152,.0722));col=max(mix(vec3(l),col,1.08),0.);
+ if(uHDR>0.5){ // light above white: the brightest channel rolls off toward 1 keeping the hue, and the very brightest turns white, as film and eyes do
+  float m=max(col.r,max(col.g,col.b));if(m>0.82){float m2=0.82+0.18*(1.-exp(-(m-0.82)/0.18));vec3 pc=mix(col,0.82+0.18*(1.-exp(-(col-0.82)/0.18)),step(0.82,col));col=mix(pc,col*m2/m,0.3);}}
+ col=min(col,1.);
  col*=mix(1.,smoothstep(1.0,0.2,r2*1.7),0.32*uVig);
  float g=fract(sin(dot(floor(vUv*uRes)+fract(uT*7.)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;col+=g*0.011;
  gl_FragColor=vec4(col,1.);}`});
@@ -3648,7 +3665,7 @@ function loadRealSky(){const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u
     // stars
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aCol',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aMag',new THREE.BufferAttribute(new Float32Array(n),1));
     for(let i=0;i<n;i++){const c=bvRGB(st.ci[i]/100);g.attributes.aCol.setXYZ(i,c[0],c[1],c[2]);}
-    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uPR:{value:1},uFade:{value:1},uAd:{value:0},uExp:U_SKYE},
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:{uPR:{value:1},uFade:{value:1},uAd:{value:0},uExp:U_SKYE},
       // Real brightness: a star's light follows its magnitude exactly (a factor 2.512 per magnitude), times the sky exposure.
       // vF is that light in units where 1 fills the centre of the star's image; brighter stars overflow into a wider image, as in an eye or a camera.
       vertexShader:`attribute vec3 aCol;attribute float aMag;uniform float uPR,uFade,uAd,uExp;varying vec3 vC;varying float vF,vS;
@@ -3666,7 +3683,7 @@ void main(){
 #include <logdepthbuf_fragment>
 vec2 d=gl_PointCoord-0.5;float r=length(d)*2.;if(r>1.)discard;float rr=r*0.5*vS;
 float I=vF*(exp(-rr*rr/1.2)+0.012/pow(1.+rr*rr,1.5))*(1.-r*r);
-gl_FragColor=vec4(mix(vC,vec3(1.),0.8*smoothstep(1.5,12.,I)),min(I,1.));}`});
+gl_FragColor=vec4(vC*min(I,24.),1.);}`});
     m.extensions={fragDepth:true};SKY.pts=new THREE.Points(g,m);SKY.pts.frustumCulled=false;SKY.pts.layers.set(1);realSky.add(SKY.pts);
     // constellation figures
     let segs=0;cons.c.forEach(c=>c.l.forEach(l=>segs+=Math.max(0,l.length-1)));
@@ -5076,7 +5093,7 @@ function frame(now){
   else renderer.render(scene,camera);
   if(CK.on)cockpitRender(dt);
   G_EXP.value+=((tier==='universe'?0.62:1)-G_EXP.value)*Math.min(1,dt*3);
-  if(useBloom){bloom.threshold=CK.on?0.93:tier==='surface'?0.86:0.72;bloom.strength=CK.on?0.32:tier==='neb'?0.5:tier==='bh'?0.8:tier==='universe'?0.38:tier==='surface'?0.4:0.55;bloom.render(renderer,null,rtMain,dt,false);postRender(performance.now()/1000);}
+  if(useBloom){if(HDR.on)bloom.highPassUniforms.uCap.value=(tier==='solar'||tier==='exo'||tier==='surface')?3:1;bloom.threshold=CK.on?0.93:tier==='surface'?0.86:0.72;bloom.strength=CK.on?0.32:tier==='neb'?0.5:tier==='bh'?0.8:tier==='universe'?0.38:tier==='surface'?0.4:0.55;bloom.render(renderer,null,rtMain,dt,false);postRender(performance.now()/1000);}
   updateLabels();
   if(CK.on){drawHUD();drawWarp(dt);ckBoundaries(dt);}
   teleT+=dt;if(teleT>0.25){teleT=0;telemetry();
