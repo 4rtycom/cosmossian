@@ -111,7 +111,7 @@ MOONS.forEach(m=>{
 });
 /* ---------- real imagery (Phase 2): NASA Blue Marble, night lights, elevation and clouds for Earth; LRO colour + LOLA elevation
    for the Moon; Viking mosaic for Mars. Files sit next to the page; if any fails to load the generated surface stays. ---------- */
-const REAL={loaded:{},want:{earth:{f:['earth_day.jpg','earth_night.jpg','earth_aux.jpg'],m:1},moon:{f:['moon_color.jpg','moon_elev.jpg'],m:2},mars:{f:['mars_color.jpg'],m:3,tint:[1.05,0.98,0.92]},
+const REAL={loaded:{},want:{earth:{f:['earth_day.jpg','earth_night.jpg','earth_aux.jpg'],m:1},moon:{f:['moon_color.jpg','moon_elev.jpg'],m:2},mars:{f:['mars_color.jpg'],m:3,tint:[1.05,0.98,0.92],elev:{f:'mars_elev.png',min:-8.5,max:21.5}},
   mercury:{f:['mercury.jpg'],m:3},io:{f:['io.jpg'],m:3},europa:{f:['europa.jpg'],m:3,tint:[1.02,0.97,0.88]},ganymede:{f:['ganymede.jpg'],m:3,tint:[0.98,0.93,0.86]},
   callisto:{f:['callisto.jpg'],m:3,tint:[0.80,0.74,0.67],gap:[0,0.90]},enceladus:{f:['enceladus.jpg'],m:3},titania:{f:['titania.jpg'],m:3,tint:[1.0,0.96,0.92],gap:[0.03,0]},
   oberon:{f:['oberon.jpg'],m:3,tint:[1.0,0.95,0.9],gap:[0.03,0]},triton:{f:['triton.jpg'],m:3},phobos:{f:['phobos.jpg'],m:3,tint:[0.62,0.56,0.52]},deimos:{f:['deimos.jpg'],m:3,tint:[0.66,0.60,0.55]},
@@ -138,13 +138,23 @@ REAL.state={};REAL.HI=new Set(['earth_day.jpg','earth_night.jpg','earth_aux.jpg'
 REAL.big=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches&&renderer.capabilities.maxTextureSize>=8192;
 (()=>{const loader=new THREE.TextureLoader(),maxA=renderer.capabilities.getMaxAnisotropy();
   const get=f=>new Promise((res,rej)=>loader.load('tex/'+f,t=>{t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=maxA;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;res(t);},undefined,()=>rej(new Error(f))));
+  // a measured height map for a rocky world shown from a photo (Mars: MOLA, tools/data/mars_elev.py): 16-bit heights in red and green,
+  // turned into one half-float texture the GPU can blend, so slopes shade smoothly. The value fed to the shader is 0..1 over [min,max] km.
+  const elevMap=(k,E)=>{E.state=1;fetch('tex/'+E.f).then(x=>{if(!x.ok)throw new Error(x.status);return x.blob();})
+    .then(bl=>createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'})).then(bm=>{const b=bodies[k];if(!b)return;
+      const W=bm.width,H=bm.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);if(bm.close)bm.close();
+      const px=g.getImageData(0,0,W,H).data,D=new Uint16Array(W*H);
+      for(let y=0;y<H;y++){const o=(H-1-y)*W;for(let x=0;x<W;x++){const i=(y*W+x)*4;D[o+x]=THREE.DataUtils.toHalfFloat((px[i]<<8|px[i+1])/65535);}}
+      const t=new THREE.DataTexture(D,W,H,THREE.RedFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;
+      const u=b.mesh.material.uniforms;u.uMapB.value=t;u.uElvB.value=(E.max-E.min)/b.Rkm/(0.75*u.uBump.value);E.state=2;
+    }).catch(()=>{E.state=3;});}; // without it the photo is shown flat-lit, as before
   const apply=(k,W,tx)=>{const b=bodies[k];if(!b)return;const u=b.mesh.material.uniforms;if(W.tint)u.uTint.value.set(...W.tint);if(W.gap)u.uGap.value.set(...W.gap);
       const old=[u.uMapA.value,u.uMapB.value,u.uMapC.value];
       u.uMapA.value=tx[0];if(tx[1])u.uMapB.value=tx[1];if(tx[2])u.uMapC.value=tx[2];u.uReal.value=W.m;
       if(k==='earth'){b.extras.forEach((cm,i)=>{if(i===0){cm.material.uniforms.uMapC.value=tx[2];cm.material.uniforms.uReal.value=1;}else cm.visible=false;});}
       // a sharper set replaces a softer one: free the old photos (generated surfaces are not THREE.Texture photos from this loader)
       if(REAL.state[k]===4||REAL.state[k]===6)old.forEach(t=>{if(t&&t.isTexture&&!tx.includes(t)&&t.__real)t.dispose();});
-      tx.forEach(t=>t.__real=true);REAL.loaded[k]=true;if(k==='earth'&&tx[2])TODAY.clouds(b,tx[2]);};
+      tx.forEach(t=>t.__real=true);REAL.loaded[k]=true;if(W.elev&&!W.elev.state)elevMap(k,W.elev);if(k==='earth'&&tx[2])TODAY.clouds(b,tx[2]);};
   // 1: load the 2048 set (or the only size there is); 3: load the 4096 set. state 2 = soft set in place, 4 = sharp set in place
   REAL.load=(k,sharp)=>{const W=REAL.want[k],st=REAL.state[k]||0;if(!W)return;
     if(!sharp&&st)return;if(sharp&&(st!==2||!W.f.some(f=>REAL.HI.has(f))))return;
