@@ -59,6 +59,12 @@ const MWOBJ=[
 ];
 const galaxy=new THREE.Group();scene.add(galaxy);
 const GAL={};
+// Gaia EDR3 map of young-star overdensity within 6 kpc of the Sun (Poggio et al. 2021); see tools/data/mw_gaia.py. Without it the generated arms are used everywhere.
+let MWMAP=null;
+if(!/[?&]mwmap=0/.test(location.search))try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000),rs=await fetch('data/mw-gaia-ums.bin',{signal:ac.signal});
+  if(rs.ok){const buf=await rs.arrayBuffer(),dv=new DataView(buf);clearTimeout(tm);
+    if(dv.getUint32(0,true)===0x3147574d){const n=dv.getUint16(4,true);if(buf.byteLength>=16+2*n*n)MWMAP={n,half:dv.getFloat32(8,true),range:dv.getFloat32(12,true),over:new Uint8Array(buf,16,n*n),cover:new Uint8Array(buf,16+n*n,n*n)};}}
+}catch(e){MWMAP=null;}
 (()=>{
   const DENSE=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches,N=DENSE?1200000:380000,pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N);
   const b=Math.tan(13*DEG),a0=0.35,r0=38;
@@ -66,6 +72,18 @@ const GAL={};
   const arms=[{n:'Perseus Arm',off:sagOff-Math.PI/2,w:.3},{n:'Scutum–Centaurus Arm',off:sagOff+Math.PI/2,w:.3},{n:'Sagittarius Arm',off:sagOff,w:.17},{n:'Norma Arm',off:sagOff+Math.PI,w:.17}];
   const spurOff=a0-Math.log(260/r0)/b, barAng=a0+0.47;
   const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
+  // the measured region: X toward the Galactic centre, Y toward longitude 90, in kpc from the Sun; 1 kpc = 32.616 scene units (100 ly each)
+  const KPC=32.616,sunX=260*Math.cos(a0),sunZ=260*Math.sin(a0),gcX=-Math.cos(a0),gcZ=-Math.sin(a0),tgX=Math.sin(a0),tgZ=-Math.cos(a0);
+  const gaiaCover=(x,z)=>{if(!MWMAP)return 0;const dx=x-sunX,dz=z-sunZ,n=MWMAP.n,i=Math.round(((dx*gcX+dz*gcZ)/KPC/MWMAP.half*.5+.5)*(n-1)),j=Math.round(((dx*tgX+dz*tgZ)/KPC/MWMAP.half*.5+.5)*(n-1));
+    return i<0||j<0||i>=n||j>=n?0:MWMAP.cover[i*n+j]/255;};
+  // draw a place from the measured map; pw sharpens it toward the densest parts
+  const gaiaCdf={};
+  const gaiaDraw=pw=>{let C=gaiaCdf[pw];const n=MWMAP.n;
+    if(!C){C=gaiaCdf[pw]=new Float32Array(n*n);let a=0;for(let k=0;k<n*n;k++){const ov=(MWMAP.over[k]/255*2-1)*MWMAP.range;a+=MWMAP.cover[k]/255*Math.pow(Math.max(0.04,1+ov),pw);C[k]=a;}}
+    const t=Math.random()*C[n*n-1];let lo=0,hi=n*n-1;while(lo<hi){const m=(lo+hi)>>1;if(C[m]<t)lo=m+1;else hi=m;}
+    const X=(((lo/n|0)+Math.random()-.5)/(n-1)*2-1)*MWMAP.half*KPC,Y=((lo%n+Math.random()-.5)/(n-1)*2-1)*MWMAP.half*KPC;
+    return [sunX+X*gcX+Y*tgX,sunZ+X*gcZ+Y*tgZ];};
+  const gaiaMove=(x,z,pw)=>MWMAP&&Math.random()<gaiaCover(x,z)?gaiaDraw(pw):null;
   // outer disk warp: rises on one side, dips on the other (real warp amplitude ~ few thousand ly at the edge)
   const warpY=(x,z)=>{const r=Math.hypot(x,z);if(r<300)return 0;return Math.sin(Math.atan2(z,x)-0.8)*Math.pow(r-300,1.5)*0.004;};
   for(let i=0;i<N;i++){
@@ -81,8 +99,8 @@ const GAL={};
       let r,off=arm.off,spread;
       if(u>0.832){r=225+Math.random()*80;off=spurOff;spread=19;}else{r=r0+480*Math.pow(Math.random(),0.85);spread=6+r*0.05;}
       const th=Math.log(r/r0)/b+off,rr=r+gauss()*spread,j=gauss()*0.03;
-      x=rr*Math.cos(th+j);z=rr*Math.sin(th+j);y=gauss()*(1.6+2.2*(1-r/520)+Math.max(0,r-320)*0.022)+warpY(x,z);
-      const t=sstep(0,1,r/330);c=[lerp(1,.55,t),lerp(.84,.72,t),lerp(.58,1,t)];s=1+Math.random()*1.1;
+      x=rr*Math.cos(th+j);z=rr*Math.sin(th+j);const gm=gaiaMove(x,z,1.3);if(gm){x=gm[0];z=gm[1];}y=gauss()*(1.6+2.2*(1-r/520)+Math.max(0,r-320)*0.022)+warpY(x,z);
+      const t=sstep(0,1,r/330);c=[lerp(1,.55,t),lerp(.84,.72,t),lerp(.58,1,t)];s=1+Math.random()*1.1;if(gm)c=[.6,.74,1];
       const q=Math.random();if(q<0.012){c=[1,.5,.66];s=1.8;}else if(q<0.04){c=[.8,.9,1];s=2.2;}
     }else{
       const r=Math.min(-Math.log(1-Math.random()*0.995)*150,560),a=Math.random()*TAU;
@@ -116,14 +134,14 @@ vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.;float a=${soft?'exp(-r2*3.2)*(1.-r
   {const HN=7000,hp=new Float32Array(HN*3),hc=new Float32Array(HN*3),hs=new Float32Array(HN);
    for(let i=0;i<HN;i++){let x,y,z,c,sz;
      if(i<1800){const along=gauss()*52,across=gauss()*24;x=Math.cos(barAng)*along-Math.sin(barAng)*across;z=Math.sin(barAng)*along+Math.cos(barAng)*across;y=gauss()*7;c=[1,.68,.38];sz=34+Math.random()*40;}
-     else{const A=arms[i%4];const r=r0+470*Math.pow(Math.random(),0.9),th=Math.log(r/r0)/b+A.off,rr=r+gauss()*(5+r*0.03);x=rr*Math.cos(th);z=rr*Math.sin(th);y=gauss()*2.5;
+     else{const A=arms[i%4];const r=r0+470*Math.pow(Math.random(),0.9),th=Math.log(r/r0)/b+A.off,rr=r+gauss()*(5+r*0.03);x=rr*Math.cos(th);z=rr*Math.sin(th);const gm=gaiaMove(x,z,2.);if(gm){x=gm[0];z=gm[1];}y=gauss()*2.5;
        const t=sstep(0,1,r/320);c=[lerp(1,.42,t),lerp(.74,.58,t),lerp(.48,1,t)];if(Math.random()<0.05)c=[.95,.38,.55];sz=20+Math.random()*30;}
      hp.set([x,y,z],i*3);hc.set(c,i*3);hs[i]=sz;}
    const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(hp,3));hg.setAttribute('aColor',new THREE.BufferAttribute(hc,3));hg.setAttribute('aSize',new THREE.BufferAttribute(hs,1));
    const hm=galMat(220,true,0.028,MWR);GAL.mats.push(hm);const hpts=new THREE.Points(hg,hm);hpts.frustumCulled=false;galaxy.add(hpts);}
   {const P=[],Cc=[],Sz=[];
    for(let i=0;i<900;i++){const A=arms[i%4];const r=r0+60+420*Math.pow(Math.random(),0.9),th=Math.log(r/r0)/b+A.off,rr=r+gauss()*(3+r*0.02);
-     const x=rr*Math.cos(th),z=rr*Math.sin(th);P.push(x,gauss()*1.2+warpY(x,z),z);const blue=Math.random()<0.12;Cc.push(...(blue?[0.35,0.55,1.0]:[1.0,0.28+Math.random()*0.12,0.5]));Sz.push(blue?4+Math.random()*5:5+Math.random()*11);}
+     let x=rr*Math.cos(th),z=rr*Math.sin(th);const gm=gaiaMove(x,z,3);if(gm){x=gm[0];z=gm[1];}P.push(x,gauss()*1.2+warpY(x,z),z);const blue=Math.random()<0.12;Cc.push(...(blue?[0.35,0.55,1.0]:[1.0,0.28+Math.random()*0.12,0.5]));Sz.push(blue?4+Math.random()*5:5+Math.random()*11);}
    const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));hg.setAttribute('aColor',new THREE.Float32BufferAttribute(Cc,3));hg.setAttribute('aSize',new THREE.Float32BufferAttribute(Sz,1));
    const nm=galMat(120,true,0.09,MWR);GAL.mats.push(nm);const np=new THREE.Points(hg,nm);np.frustumCulled=false;galaxy.add(np);}
   const addPts=(P,Cc,Sz,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aColor',new THREE.Float32BufferAttribute(Cc,3));g.setAttribute('aSize',new THREE.Float32BufferAttribute(Sz,1));
@@ -137,24 +155,26 @@ vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.;float a=${soft?'exp(-r2*3.2)*(1.-r
   // dust lanes: thin, dark, hugging the inner (concave) edge of each arm, plus a ring around the bar
   {const P=[],Cc=[],Sz=[];
    for(let i=0;i<5000;i++){const A=arms[i%4];const r=120+380*Math.pow(Math.random(),0.8),th=Math.log(r/r0)/b+A.off,rr=r-(4+r*0.035)+gauss()*(2+r*0.012);
-     const x=rr*Math.cos(th),z=rr*Math.sin(th);P.push(x,gauss()*(0.9+Math.max(0,r-320)*0.01)+warpY(x,z),z);Cc.push(0.4+Math.random()*0.4,0,0);Sz.push(3+Math.random()*4);}
+     const x=rr*Math.cos(th),z=rr*Math.sin(th);if(Math.random()<gaiaCover(x,z))continue;P.push(x,gauss()*(0.9+Math.max(0,r-320)*0.01)+warpY(x,z),z);Cc.push(0.4+Math.random()*0.4,0,0);Sz.push(3+Math.random()*4);}
    // feathered spurs: thin dark filaments that branch off the lanes across the arms
    for(let sp=0;sp<260;sp++){const A=arms[sp%4];const r=r0+50+410*Math.pow(Math.random(),0.85),th=Math.log(r/r0)/b+A.off,rr=r-(4+r*0.035);
      let x=rr*Math.cos(th),z=rr*Math.sin(th),dir=th+0.55+Math.random()*0.5;const len=14+Math.random()*40,st=0.6+r*0.002;
-     for(let j=0;j<len;j++){dir+=gauss()*0.08;x+=Math.cos(dir)*st;z+=Math.sin(dir)*st;const f=1-j/len;P.push(x+gauss()*0.3,gauss()*0.5+warpY(x,z),z+gauss()*0.3);Cc.push((0.35+Math.random()*0.4)*f+0.1,0,0);Sz.push(2+Math.random()*3);}}
+     for(let j=0;j<len;j++){dir+=gauss()*0.08;x+=Math.cos(dir)*st;z+=Math.sin(dir)*st;if(Math.random()<gaiaCover(x,z))continue;const f=1-j/len;P.push(x+gauss()*0.3,gauss()*0.5+warpY(x,z),z+gauss()*0.3);Cc.push((0.35+Math.random()*0.4)*f+0.1,0,0);Sz.push(2+Math.random()*3);}}
    const dp=addPts(P,Cc,Sz,dustMat(90,0.26,MWR));dp.renderOrder=5;}
   // the diffuse light of the unresolved stars: one smooth sheet that carries the bulge, bar, arms, dust lanes and star-forming knots,
   // so the galaxy reads as a continuous glowing disk (as in a long exposure) and the particles above only add the sparkle
   {const offs=arms.map(A=>A.off),ws=arms.map(A=>A.w/0.3);
+   let gaiaTex=null;if(MWMAP){const n=MWMAP.n,d=new Uint8Array(n*n*4);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const k=(j*n+i)*4;d[k]=MWMAP.over[i*n+j];d[k+1]=MWMAP.cover[i*n+j];d[k+3]=255;}
+     gaiaTex=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);gaiaTex.magFilter=gaiaTex.minFilter=THREE.LinearFilter;gaiaTex.needsUpdate=true;}
    const dm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
-    uniforms:Object.assign({uExp:G_EXP,uOff:{value:offs},uW:{value:ws},uBar:{value:barAng},uB:{value:b},uGain:{value:0.42}},rotU(MWR)),
+    uniforms:Object.assign({uExp:G_EXP,uOff:{value:offs},uW:{value:ws},uBar:{value:barAng},uB:{value:b},uGain:{value:0.42},uGaia:{value:gaiaTex},uGaiaOn:{value:MWMAP?1:0},uSun:{value:new THREE.Vector2(sunX,sunZ)},uGc:{value:new THREE.Vector2(gcX,gcZ)},uTg:{value:new THREE.Vector2(tgX,tgZ)},uGk:{value:new THREE.Vector2(MWMAP?1/(2*MWMAP.half*KPC):0,MWMAP?MWMAP.range:1)}},rotU(MWR)),
     vertexShader:`varying vec2 vP;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 #include <logdepthbuf_vertex>
 }`,
-    fragmentShader:`varying vec2 vP;uniform float uTime,uSpin,uRref,uRcore,uExp,uBar,uB,uGain;uniform float uOff[4],uW[4];
+    fragmentShader:`varying vec2 vP;uniform float uTime,uSpin,uRref,uRcore,uExp,uBar,uB,uGain;uniform float uOff[4],uW[4];uniform sampler2D uGaia;uniform float uGaiaOn;uniform vec2 uSun,uGc,uTg,uGk;
 #include <logdepthbuf_pars_fragment>
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -169,6 +189,10 @@ for(int k=0;k<4;k++){float t=log(max(r,2.)/38.)/uB+uOff[k];float d=th-t;d-=6.283
   float perp=d*r*0.222;float w=9.+r*.07;float wk=uW[k];
   arm+=wk*exp(-perp*perp/(w*w));spine+=wk*exp(-perp*perp/(w*w*.12));
   float pl=perp-(4.+r*.035);float wl=(2.2+r*.014);lane+=exp(-pl*pl/(wl*wl))*smoothstep(55.,110.,r);}
+// near the Sun the arms are the measured ones: Gaia's map of young stars replaces the drawn spirals, fading out at its edge
+if(uGaiaOn>.5){vec2 dp=q-uSun;vec2 guv=vec2(dot(dp,uGc),dot(dp,uTg))*uGk.x+.5;
+  if(guv.x>0.&&guv.x<1.&&guv.y>0.&&guv.y<1.){vec4 gt=texture2D(uGaia,guv);float ov=(gt.r*2.-1.)*uGk.y,cv=gt.g;
+    arm=mix(arm,smoothstep(-.55,.8,ov)*1.3,cv);spine=mix(spine,smoothstep(.4,1.05,ov)*.9,cv);lane*=1.-cv;}}
 float n1=fbm(q*.035),n2=fbm(q*.12+3.),n3=fbm(q*.45+7.);
 float mott=.75+.5*n2;
 // bulge and bar
@@ -214,6 +238,7 @@ gl_FragColor=vec4(col,1.);}`});
    ['Stellar halo · old stars & globular clusters',new V3(300,420,-200),0],
    ['Disk warp',new V3(Math.cos(0.8+Math.PI/2)*500,warpY(Math.cos(0.8+Math.PI/2)*500,Math.sin(0.8+Math.PI/2)*500),Math.sin(0.8+Math.PI/2)*500),1],
    ['Outer Arm',new V3(437*Math.cos(outerTh),0,437*Math.sin(outerTh)),1],
+   ...(MWMAP?[['Arms measured by Gaia · within ~18,000 ly',galPos(125,0,15500),1]]:[]),
    ['Local Bubble',galPos(0,90,300),1],
    ['Radcliffe Wave',galPos(150,-8,1300),1],
    ['Gould Belt',galPos(200,-18,600),1]
