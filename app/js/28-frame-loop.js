@@ -147,6 +147,6 @@ camera.position.set(0,400,700);camera.lookAt(0,0,0);
 requestAnimationFrame(t=>{last=t;frame(t);});
 {const ready=()=>{window.__explorerReady=true;dispatchEvent(new Event('cosmossian:ready'));};
  // on the title screen, the shaders compile first; the entrance waits for them (up to 25 s) so the explorer opens without a freeze
- if(window.__intro)setTimeout(()=>warmShaders(ready),60);else{WARM.state=2;ready();}}
+ if(window.__intro){LOADER.mark(0.9,'Compiling shaders');setTimeout(()=>warmShaders(ready),60);}else{WARM.state=2;ready();}}
 
 })();

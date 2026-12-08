@@ -1,6 +1,7 @@
 /* ================= COCKPIT MODE =================
    First-person flight at every scale. Speed adapts to the nearest object (fast in empty space, gentle near a surface);
    physical speed and distance are recovered by inverting each tier's display scale. */
+LOADER.stage('Fitting the cockpit');
 const CK={warp:0,posKm:new V3(),on:false,vel:new V3(),throttle:0,keys:{},auto:false,handoff:0,near:null,vkm:0,shown:false,ship:new THREE.Object3D(),hy:0,hp:0,hyS:0,hpS:0,stick:new THREE.Vector2()};
 const headQ=()=>new THREE.Quaternion().setFromEuler(new THREE.Euler(CK.hpS,CK.hyS,0,'YXZ'));
 const shipFwd=()=>new V3(0,0,-1).applyQuaternion(CK.ship.quaternion);

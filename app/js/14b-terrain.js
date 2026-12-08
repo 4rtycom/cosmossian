@@ -5,6 +5,7 @@
    and outside that map, the small built-in height map is used as before. Tiles: tools/tiles/moon_elev.py. Levels 0 to 2 are files in
    public/tiles/; deeper levels are served by the Worker from the R2 bucket, and if they are not there the map simply stops at the
    deepest level found. */
+LOADER.stage('Raising the terrain');
 const TERR={T:360,min:1,max:5,cache:new Map(),want:null,have:null,busy:false,tex:null,data:null,next:0,dead:{},
   url:(k,r,c)=>`tiles/moon/elev/${k}/${r}/${c}.png`};
 // one tile: 360 x 360 heights in km above the Moon's mean sphere (red = high byte, green = low byte of half-metres + 20000)

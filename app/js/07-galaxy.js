@@ -1,4 +1,5 @@
 /* ================= TIER 3: GALAXY ================= */
+LOADER.stage('Mapping the Milky Way');
 const U_COSMIC={value:0};
 // differential rotation: inner parts turn faster (flat rotation curve, softened so arms survive a session)
 const rotU=r=>({uTime:U_COSMIC,uSpin:{value:r?r.spin:0},uRref:{value:r?r.rref:1},uRcore:{value:r?r.rcore:1}});

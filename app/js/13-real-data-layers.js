@@ -1,6 +1,7 @@
 /* ================= REAL-DATA LAYERS =================
    Small bodies (asteroids, comets, dwarf planets, interstellar visitors), meteor showers along Earth's orbit,
    every tracked object in Earth orbit (satellites, rocket bodies, debris) and every catalogued meteorite landing. */
+LOADER.stage('Loading live data');
 const jsonBlock=id=>{try{return JSON.parse(document.getElementById(id).textContent);}catch(e){return null;}};
 const b64bytes=str=>{const b=atob(str),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 const KGAUSS=0.01720209895;

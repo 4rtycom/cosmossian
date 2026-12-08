@@ -1,4 +1,5 @@
 /* ================= STARFIELD (all tiers) ================= */
+LOADER.stage('Placing the stars');
 const starfield=(()=>{
   const N=9000,pos=new Float32Array(N*3),col=new Float32Array(N*3);
   const band=new V3(0.2,0.95,0.24).normalize();

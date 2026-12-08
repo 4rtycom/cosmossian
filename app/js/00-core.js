@@ -12,5 +12,7 @@ const FMT=[];const fmt=(n,d=0)=>(FMT[d]||(FMT[d]=new Intl.NumberFormat('en-US',{
 // The explorer is built while the title screen is up. Between the big build steps it hands control back to the browser for a moment,
 // so the title animation and the human check keep running instead of freezing for seconds (most noticeable in Chrome).
 const YC=new MessageChannel(),YQ=[];YC.port1.onmessage=()=>{const r=YQ.shift();if(r)r();}; // a message, not a timer: timers are slowed to once a second in background tabs
-const yieldUI=()=>new Promise(r=>{if(window.scheduler&&scheduler.yield)scheduler.yield().then(r);else{YQ.push(r);YC.port2.postMessage(0);}});
+// each yield also moves the start-up screen's progress bar on by one built part (app/js/boot.js)
+const LOADER=window.__boot&&window.__boot.step?window.__boot:{step(){},stage(){},mark(){}};
+const yieldUI=()=>new Promise(r=>{LOADER.step();if(window.scheduler&&scheduler.yield)scheduler.yield().then(r);else{YQ.push(r);YC.port2.postMessage(0);}});
 
