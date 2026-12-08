@@ -1,7 +1,8 @@
-/* Start-up screen. It is the first thing drawn and shows real progress while the page builds the universe underneath:
-   the engine files arriving, each part of the explorer being built (app/js/00-core.js counts them through yieldUI),
-   and the shaders compiling. When the explorer is ready it fades into the title screen (intro.js waits for window.__boot).
-   window.__boot: mark(fraction, text) sets a floor and a label; stage(text) only a label; step() counts one built part. */
+/* Loading screen between the title screen and the map. Progress is followed from the moment the page opens: the engine files
+   arriving, each part of the explorer being built (app/js/00-core.js counts them through yieldUI) and the shaders compiling.
+   When you press Explore, intro.js calls __boot.show(); the screen fades in over the warp, runs to 100% and fades out onto the map.
+   window.__boot (a promise, resolved when the screen has faded out): show(); mark(fraction, text) sets a floor and a label;
+   stage(text) only a label; step() counts one built part. */
 (function(){
   const el=document.getElementById('boot');if(!el)return;
   const $=id=>document.getElementById(id),bar=$('bootBar'),pct=$('bootPct'),stg=$('bootStage'),fact=$('bootFact');
@@ -23,26 +24,27 @@
     let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const n=Math.round(Math.min(1400,W*H/900));
     for(let i=0;i<n;i++){const m=Math.pow(r(),6),a=0.15+0.55*Math.pow(r(),1.6)+m*0.6;g.fillStyle='rgba('+(r()<.2?'255,232,206':r()<.3?'206,220,255':'255,255,255')+','+Math.min(1,a)+')';
       const x=r()*W,y=r()*H,z=0.6+m*1.6;if(z<1)g.fillRect(x,y,1,1);else{g.beginPath();g.arc(x,y,z*0.8,0,6.283);g.fill();}}}
-  requestAnimationFrame(()=>el.classList.add('on'));
+  let visible=false,shownAt=0;
+  B.show=()=>{if(visible)return;visible=true;shownAt=performance.now();el.classList.remove('off');requestAnimationFrame(()=>el.classList.add('on'));};
   // one true thing at a time while you wait
   const F=['Light from the Sun takes about 8 minutes and 20 seconds to reach Earth.','The Andromeda Galaxy is 2.5 million light-years away: you see it as it was before modern humans existed.',
     'Every planet here is where it really is right now, computed from the VSOP87 planetary theory.','The Milky Way holds between 100 and 400 billion stars. The Sun is one of them, 26,000 light-years from the centre.',
     'Sagittarius A*, the black hole at the centre of our galaxy, has 4.3 million times the mass of the Sun.','Saturn\'s rings span about 280,000 km, yet most of them are only tens of metres thick.',
     'The Orion Nebula, 1,344 light-years away, is the nearest large nursery of new stars.','Olympus Mons on Mars rises about 22 km above its plains, more than twice the height of Everest above sea level.'];
   let fi=Math.floor(Math.random()*F.length);fact.textContent=F[fi];
-  const ft=setInterval(()=>{if(reduce){fact.textContent=F[fi=(fi+1)%F.length];return;}fact.style.opacity=0;setTimeout(()=>{fact.textContent=F[fi=(fi+1)%F.length];fact.style.opacity=1;},600);},5200);
+  const ft=setInterval(()=>{if(!visible)return;if(reduce){fact.textContent=F[fi=(fi+1)%F.length];return;}fact.style.opacity=0;setTimeout(()=>{fact.textContent=F[fi=(fi+1)%F.length];fact.style.opacity=1;},600);},5200);
   // the bar: eases towards the real progress, and creeps a little inside a long step so it never looks stuck
   let last=T0,raf=0;
   const tick=now=>{const dt=Math.min(0.1,(now-last)/1000);last=now;
     const ceil=finished?1:Math.min(0.985,floor+0.08);target=Math.max(target,floor);if(!finished&&target<ceil)target+= (ceil-target)*dt*0.06;
     shown+=(target-shown)*Math.min(1,dt*(finished?7:3.2));if(finished&&target-shown<0.002)shown=1;
     bar.style.width=(shown*100).toFixed(2)+'%';pct.textContent=Math.floor(shown*100)+'%';el.setAttribute('aria-valuenow',String(Math.floor(shown*100)));
-    if(!finished&&now-T0>12000)el.classList.add('slow');
-    if(finished&&shown>=1){cancelAnimationFrame(raf);setTimeout(close,reduce?0:380);return;}
+    if(visible&&!finished&&now-shownAt>12000)el.classList.add('slow');
+    if(finished&&shown>=1&&visible){cancelAnimationFrame(raf);setTimeout(close,reduce?0:380);return;}
     raf=requestAnimationFrame(tick);};
   raf=requestAnimationFrame(tick);
   function done(){if(finished)return;finished=true;B.finished=true;setLabel('Ready');try{if(steps>8)localStorage.setItem('cs-boot-n',String(steps));}catch(e){}}
-  function close(){clearInterval(ft);clearInterval(pl);const left=Math.max(0,(reduce?0:1300)-(performance.now()-T0)); // never just a flash
+  function close(){clearInterval(ft);clearInterval(pl);const left=Math.max(0,(reduce?0:1400)-(performance.now()-shownAt)); // never just a flash
     setTimeout(()=>{el.classList.add('out');resolve();setTimeout(()=>el.remove(),1000);},left);}
   addEventListener('cosmossian:ready',done,{once:true});
   // errors (no WebGL, engine missing) set __explorerReady without the event; and never keep anyone waiting beyond 30 s

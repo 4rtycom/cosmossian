@@ -59,12 +59,13 @@ function genGalaxy(type,S,seed,opt){opt=opt||{};
   {const n=Math.round(N/10),P=new Float32Array(n*3),Cc=new Float32Array(n*3),Sz=new Float32Array(n);
    for(let i=0;i<n;i++){const r=Math.min(S*0.12*Math.pow(-Math.log(1-R()*0.995),1.6),S*1.8),ct=R()*2-1,ph=R()*TAU,st=Math.sqrt(1-ct*ct);P.set([r*st*Math.cos(ph),r*ct*0.8,r*st*Math.sin(ph)],i*3);const k=.35+R()*.2;Cc.set([k,k*.85,k*.65],i*3);Sz[i]=S*(opt.sz||0.011)*0.9;}
    mk(P,Cc,Sz,galMat(2.4,false,0.9));}
-  // dust lanes for disk galaxies (spirals along the arms, lenticulars as a ring, e.g. the Sombrero)
+  // dust lanes for disk galaxies (spirals along the arms, lenticulars as a ring, e.g. the Sombrero). They lie inside the arms' light:
+  // dust beside an arm would darken the empty sky behind the galaxy into a black line
   if(type!=='elliptical'&&type!=='irregular'){const n=Math.round(N/(opt.n>1?4:6)),P=new Float32Array(n*3),Cc=new Float32Array(n*3),Sz=new Float32Array(n);
    for(let i=0;i<n;i++){let x,z;
      if(type==='lenticular'){const a=R()*TAU,r=S*(0.5+R()*0.45);x=r*Math.cos(a);z=r*Math.sin(a);}
-     else{const k=(R()*nA)|0,r=bar+(S-bar)*Math.pow(R(),0.8),th=Math.log(r/bar)/b+k*Math.PI,rr=r-(S*0.012+r*0.035)+gs()*(S*0.006+r*0.012);x=rr*Math.cos(th);z=rr*Math.sin(th);}
-     if(type!=='lenticular'&&R()<0.3){const ang=Math.atan2(z,x)+0.6+R()*0.5,t=R()*S*0.06;x+=Math.cos(ang)*t;z+=Math.sin(ang)*t;Sz[i]=S*(0.006+R()*0.008);P.set([x,gs()*S*0.0025,z],i*3);Cc.set([.15+R()*.25,0,0],i*3);continue;}
+     else{const k=(R()*nA)|0,r=bar+(S-bar)*Math.pow(R(),0.8),th=Math.log(r/bar)/b+k*Math.PI,rr=r-r*0.012+gs()*(S*0.004+r*0.01);x=rr*Math.cos(th);z=rr*Math.sin(th);}
+     if(type!=='lenticular'&&R()<0.3){const ang=Math.atan2(z,x)+0.6+R()*0.5,t=R()*S*0.018;x+=Math.cos(ang)*t;z+=Math.sin(ang)*t;Sz[i]=S*(0.006+R()*0.008);P.set([x,gs()*S*0.0025,z],i*3);Cc.set([.15+R()*.25,0,0],i*3);continue;}
      P.set([x,gs()*S*0.0025,z],i*3);Cc.set([.5+R()*.5,0,0],i*3);Sz[i]=S*(0.012+R()*0.018);}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aColor',new THREE.BufferAttribute(Cc,3));g.setAttribute('aSize',new THREE.BufferAttribute(Sz,1));
    const dm=dustMat(80,type==='lenticular'?0.7:0.22,ROT);GAL.mats.push(dm);const dp=new THREE.Points(g,dm);dp.frustumCulled=false;dp.renderOrder=5;grp.add(dp);}

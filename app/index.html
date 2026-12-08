@@ -51,7 +51,7 @@
 {{include css/09-roman.css}}
 </style>
 
-<div id="boot" role="progressbar" aria-label="Loading Cosmossian" aria-valuemin="0" aria-valuemax="100">
+<div id="boot" class="off" role="progressbar" aria-label="Loading Cosmossian" aria-valuemin="0" aria-valuemax="100">
   <canvas id="bootSky" aria-hidden="true"></canvas>
   <div class="b-c">
     <div class="b-orbit" aria-hidden="true"><i></i><img alt=""><span class="b-name">COSMOSSIAN</span></div>
@@ -69,8 +69,8 @@
   <canvas id="introSky" aria-hidden="true"></canvas>
   <div class="intro-c">
     <!-- the approved logo (logo.png); the plain-type name below is only shown if that file fails to load -->
-    <img id="introLogo" alt="Cosmossian" hidden>
-    <h1 id="introName">COSMOSSIAN</h1>
+    <div class="intro-mark"><img id="introLogo" alt="Cosmossian" hidden>
+    <h1 id="introName">COSMOSSIAN</h1><i class="orb" aria-hidden="true"></i></div>
     <p id="introTag">The Universe Is Yours to Explore.</p>
     <button type="button" id="introGo">Explore the Galaxy<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
     <!-- human check: Cloudflare Turnstile. Invisible for most visitors; it only shows a checkbox when Cloudflare is unsure -->

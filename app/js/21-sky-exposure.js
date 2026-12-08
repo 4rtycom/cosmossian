@@ -15,18 +15,18 @@ function setSkyMode(m,quiet){if(!SKYX.modes[m])return;SKYX.mode=m;try{localStora
 setSkyMode(SKYX.mode,true);U_SKYE.value=SKYX.modes[SKYX.mode].E;U_SKYSAT.value=SKYX.modes[SKYX.mode].sat;
 // ---- the Milky Way: an inside-out sphere just behind the stars
 const MWSKY={state:0,mesh:null,fade:{value:1},bias:{value:0},w:4096};
-// the measured 3D dust near the Sun (public/data/dust3d.bin, made by tools/data/dust3d.py), loaded the first time you go interstellar
-const DUST3D={state:0,tex:{value:null},on:{value:0},cam:{value:new V3()},boxA:{value:new V3(-1250,-1250,-400)},boxB:{value:new V3(1250,1250,400)},dmax:{value:0}};
+// ---- the dust within 1.25 kpc in 3D (Edenhofer et al. 2024, sampled by tools/data/dust3d.py), for the Interstellar view
+// Galactic frame from this view's frame (the equatorial J2000 axes with y to the north celestial pole and z to RA 270 deg): the IAU rotation
+const DUST3D={state:0,tex:{value:null},on:{value:0},cam:{value:new V3()},lo:{value:new V3(-1250,-1250,-400)},hi:{value:new V3(1250,1250,400)},dmax:{value:0},steps:{value:40},
+  gal:{value:new THREE.Matrix3().set(-0.0548755604,-0.4838350155,0.8734370902, 0.4941094279,0.7469822445,0.4448296300, -0.8676661490,0.4559837762,0.1980763734)},_v:new V3()};
 function loadDust3D(){if(DUST3D.state)return;DUST3D.state=1;
-  fetch('data/dust3d.json').then(r=>{if(!r.ok)throw 0;return r.json();}).then(M=>fetch('data/dust3d.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(buf=>{
-    const t=new THREE.Data3DTexture(new Uint8Array(buf),M.nx,M.ny,M.nz);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;
-    DUST3D.tex.value=t;DUST3D.boxA.value.set(M.x[0],M.y[0],M.z[0]);DUST3D.boxB.value.set(M.x[1],M.y[1],M.z[1]);DUST3D.dmax.value=M.dmax;DUST3D.state=2;})).catch(()=>{DUST3D.state=3;});}
-const _dq=new V3();
-// where the camera really is, in parsecs in Galactic coordinates: the Interstellar view draws distance on a log scale (hoodScale)
-function dust3dTick(){if(DUST3D.state!==2||!MWSKY.hood||!MWSKY.hood.visible){DUST3D.on.value=0;return;}
-  const r=camera.position.length(),ly=Math.pow(10,r/20)-1,pc=ly/3.26156;if(pc<15){DUST3D.on.value=0;return;}
-  _dq.copy(camera.position).multiplyScalar(pc/r);const x=_dq.x,y=-_dq.z,z=_dq.y; // hood frame to J2000 equatorial
-  DUST3D.cam.value.set(-.0548755604*x-.8734370902*y-.4838350155*z,.4941094279*x-.4448296300*y+.7469822445*z,-.8676661490*x-.1980763734*y+.4559837762*z);DUST3D.on.value=1;}
+  Promise.all([fetch('data/dust3d.json').then(r=>{if(!r.ok)throw 0;return r.json();}),fetch('data/dust3d.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})]).then(([m,b])=>{
+    const t=new THREE.Data3DTexture(new Uint8Array(b),m.nx,m.ny,m.nz);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;
+    DUST3D.tex.value=t;DUST3D.lo.value.set(m.x[0],m.y[0],m.z[0]);DUST3D.hi.value.set(m.x[1],m.y[1],m.z[1]);DUST3D.dmax.value=m.dmax;DUST3D.state=2;}).catch(()=>{DUST3D.state=3;});}
+// where the camera really is, in parsecs from the Sun in the Galactic frame (the view compresses distance: r = 20 log10(1 + ly))
+function dustCam(){const p=camera.position,r=p.length();if(DUST3D.state!==2||r<1e-6){DUST3D.on.value=0;return;}
+  const pc=(Math.pow(10,r/20)-1)/3.26156;DUST3D.on.value=pc>15?1:0;DUST3D.steps.value=quality==='ultra'?44:24;
+  DUST3D.cam.value.copy(DUST3D._v.copy(p).multiplyScalar(pc/r).applyMatrix3(DUST3D.gal.value));}
 function loadMilkyWay(){if(MWSKY.state)return;MWSKY.state=1;
   const big=(window.__uhdW||(quality==='ultra'&&matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches))&&renderer.capabilities.maxTextureSize>=8192;
   new THREE.TextureLoader().load('tex/sky/milkyway_'+(big?'8k':'4k')+'.webp',t=>{
@@ -51,24 +51,30 @@ gl_FragColor=vec4(max(c*uFade+g*0.004,0.),1.);}`});
     // texture centre is right ascension 0 h, right ascension grows to the left: the sphere's own texture coordinates, mirrored
     MWSKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(SKY.R*1.004,64,32),m);MWSKY.mesh.frustumCulled=false;MWSKY.mesh.layers.set(1);MWSKY.mesh.renderOrder=-6;realSky.add(MWSKY.mesh);MWSKY.w=t.image.width||4096;MWSKY.state=2;
     // the same map behind the nearby stars (the Interstellar view), in that view's own frame; its own stars are drawn in front
-    // Flying out among the nearby stars, the dust between you and the Milky Way changes: DUST3D holds the measured dust within
-    // 4,000 light-years (Edenhofer et al. 2024). Along each direction the shader adds up the dust from where you are and from the Sun,
-    // and dims or uncovers the map by the difference, so the dark lanes shift as you travel. At the Sun it changes nothing.
-    {const m2=m.clone();m2.uniforms.tM={value:t};m2.uniforms.uExp=U_SKYE;m2.uniforms.uSat=U_SKYSAT;m2.uniforms.uFade={value:1};m2.uniforms.uBias={value:0};m2.extensions=m.extensions;
-      Object.assign(m2.uniforms,{tDust:DUST3D.tex,uDustOn:DUST3D.on,uCam:DUST3D.cam,uBoxA:DUST3D.boxA,uBoxB:DUST3D.boxB,uDmax:DUST3D.dmax});
-      m2.vertexShader=m.vertexShader.replace('varying vec2 vUv;','varying vec2 vUv;varying vec3 vDir;').replace('vUv=vec2(1.-uv.x,uv.y);','vUv=vec2(1.-uv.x,uv.y);vDir=position;');
-      m2.fragmentShader=m.fragmentShader.replace('varying vec2 vUv;',`varying vec2 vUv;varying vec3 vDir;uniform highp sampler3D tDust;uniform float uDustOn,uDmax;uniform vec3 uCam,uBoxA,uBoxB;
-// optical depth in the visual band along a ray through the dust box (density in E(ZGR23)/pc; A_V is about 2.8 E, tau = A_V/1.086)
-float dustTau(vec3 o,vec3 d){vec3 iv=1./d,t0=(uBoxA-o)*iv,t1=(uBoxB-o)*iv,tn=min(t0,t1),tf=max(t0,t1);
- float a=max(max(max(tn.x,tn.y),tn.z),0.),b=min(min(tf.x,tf.y),tf.z);if(b<=a)return 0.;
- const int N=56;float dt=(b-a)/float(N),s=0.;vec3 sz=uBoxB-uBoxA;
- for(int i=0;i<N;i++){vec3 p=o+d*(a+(float(i)+.5)*dt);float v=texture(tDust,(p-uBoxA)/sz).r;s+=v*v;}
- return s*uDmax*dt*2.58;}`).replace('vec3 c=pow(texture2D(tM,vUv,uBias).rgb,vec3(2.4))*2.0*uExp;',`vec3 c=pow(texture2D(tM,vUv,uBias).rgb,vec3(2.4))*2.0*uExp;
-if(uDustOn>0.5){vec3 h=normalize(vDir);vec3 q=vec3(h.x,-h.z,h.y);
- // J2000 equatorial to Galactic (x to the centre, y to l = 90 degrees, z to the north Galactic pole)
- vec3 gd=vec3(dot(vec3(-.0548755604,-.8734370902,-.4838350155),q),dot(vec3(.4941094279,-.4448296300,.7469822445),q),dot(vec3(-.8676661490,-.1980763734,.4559837762),q));
- c*=clamp(exp(dustTau(vec3(0.),gd)-dustTau(uCam,gd)),0.,4.);}`);
-      m2.needsUpdate=true;
+    // In that view you can fly hundreds of light-years from the Sun, so the nearby dust clouds that cut the band (the Great Rift,
+    // Ophiuchus, Taurus, Orion...) must move: the band is dimmed by the dust between you and the sky that the Sun does not have in front
+    // of it, and brightened where you have left the Sun's foreground dust behind (DUST3D, the Edenhofer et al. 2024 map).
+    {const m2=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      uniforms:{tM:{value:t},uExp:U_SKYE,uSat:U_SKYSAT,uFade:{value:1},uBias:{value:0},uDust:DUST3D.tex,uDOn:DUST3D.on,uCam:DUST3D.cam,uGal:DUST3D.gal,uLo:DUST3D.lo,uHi:DUST3D.hi,uDmax:DUST3D.dmax,uSteps:DUST3D.steps},
+      vertexShader:`varying vec2 vUv;varying vec3 vDir;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main(){vUv=vec2(1.-uv.x,uv.y);vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader:`precision highp sampler3D;uniform sampler2D tM;uniform sampler3D uDust;uniform float uExp,uSat,uFade,uBias,uDOn,uDmax,uSteps;uniform vec3 uCam,uLo,uHi;uniform mat3 uGal;varying vec2 vUv;varying vec3 vDir;
+#include <logdepthbuf_pars_fragment>
+// optical depth in V (about 2.6 x the map's E per parsec) from o along d to the edge of the map, in parsecs
+float tauV(vec3 o,vec3 d){vec3 inv=1./d,t0=(uLo-o)*inv,t1=(uHi-o)*inv,tn=min(t0,t1),tf=max(t0,t1);float a=max(max(max(tn.x,tn.y),tn.z),0.),b=min(min(tf.x,tf.y),tf.z);
+ if(b<=a)return 0.;float ds=(b-a)/uSteps,s=0.,t=a+ds*0.5;for(int i=0;i<64;i++){if(float(i)>=uSteps)break;vec3 q=(o+d*t-uLo)/(uHi-uLo);float v=texture(uDust,q).r;s+=v*v;t+=ds;}
+ return s*ds*uDmax*2.58;}
+void main(){
+#include <logdepthbuf_fragment>
+vec3 c=pow(texture2D(tM,vUv,uBias).rgb,vec3(2.4))*2.0*uExp;
+if(uDOn>0.5){vec3 d=normalize(uGal*normalize(vDir));float dt=tauV(uCam,d)-tauV(vec3(0.),d);c*=clamp(exp(-dt),0.06,2.6);}
+float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat)/(1.+l);
+float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
+gl_FragColor=vec4(max(c*uFade+g*0.004,0.),1.);}`});m2.extensions=m.extensions;
       MWSKY.hood=new THREE.Mesh(MWSKY.mesh.geometry,m2);MWSKY.hood.frustumCulled=false;MWSKY.hood.renderOrder=-6;MWSKY.hood.visible=false;scene.add(MWSKY.hood);}
   },undefined,()=>{MWSKY.state=3;console.warn('Milky Way map not loaded');});}
 // ---- deep-sky light at true size
@@ -135,7 +141,7 @@ function setSkyZoom(i,quiet){SKYZ.i=i;const b=$('#bZoom');if(b){b.textContent='Z
 function skyxTick(on,ad,day){
   skyfTick(performance.now());
   if(!CK.on){if(!on&&SKYZ.i)setSkyZoom(0,true);const zf=SKYF.on&&SKYF.stage===0?SKYF.fov:SKYZ.fov[SKYZ.i];if(camera.fov!==zf){camera.fov*=Math.pow(zf/camera.fov,0.1);if(Math.abs(camera.fov-zf)<0.02)camera.fov=zf;camera.updateProjectionMatrix();}}const M=SKYF.on&&SKYF.stage===0?SKYX.modes.long:SKYX.modes[SKYX.mode];U_SKYE.value*=Math.pow(M.E/U_SKYE.value,0.07);if(Math.abs(U_SKYE.value-M.E)<M.E*0.002)U_SKYE.value=M.E;U_SKYSAT.value+=(M.sat-U_SKYSAT.value)*0.07;
-  {const hd=tier==='neighborhood'&&!CK.on;if(hd&&!MWSKY.state&&!window.__intro)loadMilkyWay();if(hd&&!DUST3D.state&&!window.__intro)loadDust3D();if(MWSKY.hood){MWSKY.hood.visible=hd;if(hd)MWSKY.hood.position.copy(camera.position);}dust3dTick();}
+  {const hd=tier==='neighborhood'&&!CK.on;if(hd&&!MWSKY.state&&!window.__intro)loadMilkyWay();if(hd&&!DUST3D.state&&!window.__intro)loadDust3D();if(hd)dustCam();if(MWSKY.hood){MWSKY.hood.visible=hd;if(hd)MWSKY.hood.position.copy(camera.position);}}
   if(tier==='universe'&&!SURVEY.state&&!window.__intro)loadSurvey();
   if(!on)return;if(!MWSKY.state&&!window.__intro)loadMilkyWay();
   // magnified beyond the map's own sharpness, the map is shown smoothed: a soft glow instead of enlarged pixels

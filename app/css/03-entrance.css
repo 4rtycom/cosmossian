@@ -1,5 +1,5 @@
 /* ---------- entrance: the universe, the name, one invitation ---------- */
-#intro{position:fixed;inset:0;z-index:9999;background:#000 radial-gradient(90% 70% at 50% 46%,#0b0d12 0%,#040507 55%,#000 100%);display:grid;place-items:center;overflow:hidden;transition:opacity 1.1s ease;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#intro{position:fixed;inset:0;z-index:9999;background:#000 radial-gradient(80% 60% at 50% 45%,#0a0d14 0%,#04060a 55%,#000 100%);display:grid;place-items:center;overflow:hidden;transition:opacity 1.1s ease;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 #intro.out{opacity:0;pointer-events:none}
 #introSky{position:absolute;inset:0;width:100%;height:100%;display:block}
 .intro-c{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(18px,3.2vh,34px);padding:24px;max-width:100vw;transform:translateY(-2vh);transition:opacity .7s ease,transform 1.4s cubic-bezier(.2,.6,.2,1)}
@@ -73,3 +73,13 @@ body.nohud.hudpeek #hudShow,#hudShow:hover,#hudShow:focus-visible{opacity:1}
 .ckbar a.ckkey{position:relative;min-width:72px;height:46px;padding:7px 10px 6px;border-radius:6px;background:linear-gradient(180deg,#2a2413,#120f08);border:1px solid #6b5420;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 0 #000;color:#ffd27a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;box-sizing:border-box;transition:transform .08s,border-color .2s,color .2s}
 .ckbar a.ckkey:hover{border-color:#b48a2c;color:#ffe6ad}.ckbar a.ckkey:active{transform:translateY(1px)}.ckbar a.ckkey:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 @media (max-width:860px){.ckbar a.ckkey{min-width:54px;padding:6px 6px 5px}}
+
+/* the logo inside a thin orbit with a small moving planet, the same mark as the loading screen (00-boot.css) */
+.intro-c>.intro-mark{position:relative;opacity:1;display:flex;flex-direction:column;align-items:center}
+.intro-mark .orb{position:absolute;left:-12%;right:-12%;top:50%;height:190%;transform:translateY(-50%) rotate(-8deg);border-radius:50%;border:1px solid rgba(150,190,240,.10);
+  box-shadow:0 0 40px rgba(0,150,255,.04) inset;pointer-events:none;opacity:0;transition:opacity 2.2s ease .4s}
+.intro-mark .orb::before{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd38a;box-shadow:0 0 12px 3px rgba(255,180,80,.55);
+  offset-path:ellipse(50% 50% at 50% 50%);animation:b-orb 9s linear infinite}
+.intro-mark .in~.orb{opacity:1}
+#intro.go .intro-mark .orb{opacity:0;transition-duration:.5s;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.intro-mark .orb::before{animation:none}}
