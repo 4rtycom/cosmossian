@@ -1,11 +1,7 @@
 # Samples the Edenhofer et al. (2024) 3D dust map onto the grid the Interstellar view uses (tools/data/dust3d.py) and
 # commits public/data/dust3d.bin and dust3d.json. Run it by hand: GitHub > Actions > Dust map > Run workflow.
 name: Dust map
-on:
-  workflow_dispatch:
-  push:
-    branches: [dust-3d]
-    paths: [tools/data/dust3d.py, .github/workflows/dust-map.yml]
+on: workflow_dispatch
 permissions:
   contents: write
 jobs:
