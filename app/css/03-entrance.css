@@ -74,12 +74,4 @@ body.nohud.hudpeek #hudShow,#hudShow:hover,#hudShow:focus-visible{opacity:1}
 .ckbar a.ckkey:hover{border-color:#b48a2c;color:#ffe6ad}.ckbar a.ckkey:active{transform:translateY(1px)}.ckbar a.ckkey:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 @media (max-width:860px){.ckbar a.ckkey{min-width:54px;padding:6px 6px 5px}}
 
-/* the logo inside a thin orbit with a small moving planet, the same mark as the loading screen (00-boot.css) */
 .intro-c>.intro-mark{position:relative;opacity:1;display:flex;flex-direction:column;align-items:center}
-.intro-mark .orb{position:absolute;left:-12%;right:-12%;top:50%;height:190%;transform:translateY(-50%) rotate(-8deg);border-radius:50%;border:1px solid rgba(150,190,240,.10);
-  box-shadow:0 0 40px rgba(0,150,255,.04) inset;pointer-events:none;opacity:0;transition:opacity 2.2s ease .4s}
-.intro-mark .orb::before{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd38a;box-shadow:0 0 12px 3px rgba(255,180,80,.55);
-  offset-path:ellipse(50% 50% at 50% 50%);animation:b-orb 9s linear infinite}
-.intro-mark .in~.orb{opacity:1}
-#intro.go .intro-mark .orb{opacity:0;transition-duration:.5s;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.intro-mark .orb::before{animation:none}}
