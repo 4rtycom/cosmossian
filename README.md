@@ -23,6 +23,7 @@ cosmossian/
   public/data/          # stars, constellations, deep-sky objects
   public/tex/           # planet and moon textures
   public/tex/sky/       # Milky Way map
+  public/tex/roman/     # Roman Space Telescope first images (tools/data/roman_photos.py, workflow "Roman photos")
   public/deck/          # cockpit photos
   .env.example          # variable names only
 ```

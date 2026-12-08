@@ -1,12 +1,8 @@
 # Fetches Roman's first images (NASA, 7 December 2026) from STScI, scales them and commits them to public/tex/roman/.
-# Run it by hand: GitHub > Actions > Roman photos > Run workflow. It runs by itself on a push to the roman-first-light branch.
+# Run it by hand: GitHub > Actions > Roman photos > Run workflow.
 # Running it again replaces the files with fresh copies; nothing changes if STScI's files are the same.
 name: Roman photos
-on:
-  workflow_dispatch:
-  push:
-    branches: [roman-first-light]
-    paths: [tools/data/roman_photos.py, .github/workflows/roman-photos.yml]
+on: workflow_dispatch
 permissions:
   contents: write
 jobs:
