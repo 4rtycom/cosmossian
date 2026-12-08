@@ -1,4 +1,5 @@
 /* ================= TIER 2: NEIGHBORHOOD ================= */
+LOADER.stage('Charting nearby stars');
 const hood=new THREE.Group();scene.add(hood);
 // name, RA (h), Dec (deg), distance (ly), spectral, luminosity (L☉), planets, habitable-zone flag, note
 const STARS=[

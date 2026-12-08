@@ -1,6 +1,7 @@
 /* ================= TV MODE =================
    A hands-free tour for a television: no interface, the camera slowly circling each stop, a small caption. Started from the title
    screen ("Watch on TV", or ?tv=1). Remote: right/left skip, OK or Space pauses, Back or Esc leaves. */
+LOADER.stage('Finishing up');
 const TV={on:false,i:-1,t:0,paused:false,cap:null,f:0,fT:0,saved:null};
 // each stop: a name and a few facts, shown one after another while the camera circles
 const TV_STOPS=[

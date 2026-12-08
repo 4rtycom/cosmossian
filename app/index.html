@@ -39,6 +39,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
 <style>
+{{include css/00-boot.css}}
 {{include css/01-layout-panels.css}}
 {{include css/02-cockpit.css}}
 {{include css/03-entrance.css}}
@@ -50,6 +51,19 @@
 {{include css/09-roman.css}}
 </style>
 
+<div id="boot" role="progressbar" aria-label="Loading Cosmossian" aria-valuemin="0" aria-valuemax="100">
+  <canvas id="bootSky" aria-hidden="true"></canvas>
+  <div class="b-c">
+    <div class="b-orbit" aria-hidden="true"><i></i><img alt=""><span class="b-name">COSMOSSIAN</span></div>
+    <div class="b-row"><span id="bootStage">Loading</span><span id="bootPct">0%</span></div>
+    <div class="b-bar"><b id="bootBar"></b><s></s></div>
+    <p id="bootFact"></p>
+  </div>
+  <p class="b-foot">Real data · NASA · ESA · Gaia · JPL</p>
+</div>
+<script>
+{{include js/boot.js}}
+</script>
 <!-- data-sitekey: the public site key of the "Cosmossian title screen" Turnstile widget (the secret half is the Worker's TURNSTILE_SECRET) -->
 <div id="intro" role="region" aria-label="Welcome to Cosmossian" data-sitekey="0x4AAAAAAF-rcM5TXWsqQ8Sm" hidden>
   <canvas id="introSky" aria-hidden="true"></canvas>
@@ -298,12 +312,14 @@
 <script type="application/json" id="craft">null</script>
 <script type="application/json" id="livemeta">{}</script>
 <script type="application/json" id="exocat">{{include data/exocat.json}}</script>
+<script>window.__boot&&__boot.mark(.12,'Loading the 3D engine')</script>
 <script src="/lib/three/three.bundle.js"></script>
 <script src="/lib/three/post/CopyShader.js"></script>
 <script src="/lib/three/post/LuminosityHighPassShader.js"></script>
 <script src="/lib/three/post/EffectComposer.js"></script>
 <script src="/lib/three/post/UnrealBloomPass.js"></script>
 <script src="/lib/astronomy/astronomy.browser.min.js"></script>
+<script>window.__boot&&__boot.mark(.3,'Starting the engine')</script>
 
 <script>
 {{include js/00-core.js}}

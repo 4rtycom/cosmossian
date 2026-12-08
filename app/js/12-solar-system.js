@@ -1,4 +1,5 @@
 /* ================= TIER 1 + 0: SOLAR SYSTEM ================= */
+LOADER.stage('Building the Solar System');
 const solar=new THREE.Group();scene.add(solar);
 const SPHERE_HI=new THREE.SphereGeometry(1,320,160),SPHERE_MD=new THREE.SphereGeometry(1,160,80),SPHERE_LO=new THREE.SphereGeometry(1,24,12);
 const HIT_MAT=new THREE.MeshBasicMaterial({visible:false});

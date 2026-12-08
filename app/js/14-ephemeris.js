@@ -1,4 +1,5 @@
 /* ================= EPHEMERIS ================= */
+LOADER.stage('Computing planet positions');
 // Where a moon really is, as seen from its planet: the angle along its orbit (as the moon code counts it) and the height above the orbit plane.
 // The Moon comes from the lunar theory, in the plane of Earth's orbit; Jupiter's four large moons from their own theory, in Jupiter's equator plane.
 // the Moon and Jupiter's moons are asked for several times per frame (positions, then shadows): worked out once per moment

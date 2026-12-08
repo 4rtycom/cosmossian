@@ -2,6 +2,7 @@
    Full-screen ray tracer in Schwarzschild spacetime (units: Schwarzschild radius Rs = 1).
    Photon paths use d²x/dλ² = −1.5 h² x / r⁵, which reproduces the photon sphere (1.5 Rs) and the shadow (~2.6 Rs).
    The accretion disk runs from the innermost stable orbit (3 Rs) outward, with Doppler beaming and gravitational redshift. */
+LOADER.stage('Bending light around black holes');
 const BHS={
  sgra:{name:'Sagittarius A*',M:4.3e6,disk:0.16,env:1,hot:0.02,puff:1,flare:1.4,out:11,view:1.05,from:{type:'gal',key:'sgra'},note:'Our galaxy\'s central black hole. It feeds slowly, so its disk is faint. Imaged by the Event Horizon Telescope in 2022.'},
  cygx1:{name:'Cygnus X-1',M:21,disk:0.8,jet:0.25,hot:1,out:12,comp:[.55,.7,1,.34],from:{type:'mwo',key:'cygx1'},note:'Gas pulled from its blue-supergiant companion forms a hot X-ray-bright disk.'},

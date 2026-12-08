@@ -4,6 +4,7 @@
    · the 88 constellations with their line figures (Stellarium "modern" sky culture, CC BY-SA 4.0)
    · 760 deep-sky objects: the Messier list and the brighter NGC/IC objects (astronexus collection, CC BY-SA 4.0)
    Stars are placed in 3D, so from another star's system the sky and the constellations really are distorted. */
+LOADER.stage('Drawing the night sky');
 const SKY={ready:false,on:false,R:4200,host:null,st:null,cons:null,dso:null,hipIx:{},conName:{}};
 const U_SKYE={value:1},U_SKYSAT={value:0.3}; // sky exposure (1 = the dark-adapted eye) and colour saturation (the eye sees faint light without colour)
 const realSky=new THREE.Group();realSky.quaternion.copy(SKYQ);realSky.visible=false;scene.add(realSky);

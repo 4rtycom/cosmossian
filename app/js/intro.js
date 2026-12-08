@@ -13,10 +13,9 @@
   // use the real logo file when it is present next to the page
   logo.addEventListener('load',()=>{logo.hidden=false;name.style.position='absolute';name.style.clip='rect(0 0 0 0)';name.style.width='1px';name.style.height='1px';name.style.overflow='hidden';logo.classList.toggle('in',name.classList.contains('in'));});
   logo.addEventListener('error',()=>{logo.remove();});logo.src='logo.png';
-  const T0=performance.now();let raf=0,done=false,warp=0,warpT=0,W=0,H=0,dpr=1,stars=[],neb=null,mx=0,my=0,px=0,py=0,meteor=null,nextMeteor=3500+Math.random()*7000,g=null;const meteors=[];
+  let T0=performance.now();let raf=0,done=false,warp=0,warpT=0,W=0,H=0,dpr=1,stars=[],neb=null,mx=0,my=0,px=0,py=0,meteor=null,nextMeteor=3500+Math.random()*7000,g=null;const meteors=[];
   const timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
   const show=(n,ms)=>later(()=>{n.classList.add('in');if(n===name)logo.classList.add('in');},reduce?150:ms);
-  show(name,2300);show(document.getElementById('introTag'),3500);show(go,4500);show(document.getElementById('introHuman'),4500);show(el.querySelector('.intro-links'),5300);
   // ---- install as an app: Chrome and Edge offer this once the site qualifies; Safari uses Share › Add to Home Screen ----
   {const ib=document.getElementById('introInstall');let ask=null;
     addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(ib)ib.hidden=false;});
@@ -111,5 +110,9 @@
   const onMove=e=>{mx=(e.clientX/innerWidth-0.5)*2;my=(e.clientY/innerHeight-0.5)*2;};
   const onKey=e=>{if(done)return;if(e.key==='Tab'){const f=[go,...el.querySelectorAll('#introTs iframe, .intro-links a, .tvpanel:not([hidden]) button:not([hidden])')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}else if(e.key!=='Enter'&&e.key!==' ')e.stopPropagation();else if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.intro-links')){e.stopPropagation();}else if(document.activeElement!==go){e.preventDefault();e.stopPropagation();enter();}};
   go.addEventListener('click',enter);addEventListener('resize',onResize);addEventListener('pointermove',onMove,{passive:true});addEventListener('keydown',onKey,true);
-  try{build();if(reduce)draw(performance.now()+4000);else raf=requestAnimationFrame(loop);}catch(e){cv.style.display='none';}
+  // the title sequence starts once the start-up screen (boot.js) has finished, so the two never play over each other
+  function start(){T0=performance.now();
+    show(name,2300);show(document.getElementById('introTag'),3500);show(go,4500);show(document.getElementById('introHuman'),4500);show(el.querySelector('.intro-links'),5300);
+    try{build();if(reduce)draw(performance.now()+4000);else raf=requestAnimationFrame(loop);}catch(e){cv.style.display='none';}}
+  if(window.__boot&&window.__boot.then)window.__boot.then(start);else start();
 })();

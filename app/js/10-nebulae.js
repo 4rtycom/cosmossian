@@ -2,6 +2,7 @@
    A volume model built from each nebula's type: hydrogen glows red, doubly ionised oxygen teal, dust blocks light,
    and the stars inside light the gas. Shapes follow the class (star-forming cloud, planetary shell, supernova
    remnant, reflection nebula). It is a physical model, not a photograph. One unit = the nebula's radius. */
+LOADER.stage('Shaping the nebulae');
 const NEB_FRAG=NOISE+`
 uniform vec2 uRes;uniform vec3 uCamPos;uniform mat3 uCamRot;uniform float uTanHalf,uTime,uType,uSeed,uCav,uBip,uDust,uFil,uSteps,uPil,uShape;
 uniform vec3 uColA,uColB,uColC,uAx;uniform vec4 uS0,uS1,uS2,uS3;uniform sampler2D uPrev;uniform float uBlend,uFrame;uniform sampler2D uImg,uDep;uniform float uUseImg,uHmax,uShell;uniform vec2 uHalf;uniform vec4 uL0,uL1,uL2,uL3;

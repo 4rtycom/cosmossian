@@ -1,4 +1,5 @@
 /* ================= TIER 4: LOCAL UNIVERSE ================= */
+LOADER.stage('Placing the galaxies');
 const universe=new THREE.Group();scene.add(universe);universe.visible=false;
 // key, name, Hubble class, generator, RA h, Dec deg, distance Mly, diameter kly, stars, note
 const GALAXIES=[

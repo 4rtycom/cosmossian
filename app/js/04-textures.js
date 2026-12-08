@@ -1,4 +1,5 @@
 /* ================= TEXTURES (sprites) ================= */
+LOADER.stage('Preparing textures');
 function glowTex(stops){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const gr=g.createRadialGradient(128,128,0,128,128,128);stops.forEach(s=>gr.addColorStop(s[0],s[1]));g.fillStyle=gr;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);return t;}
 // a star seen with the naked eye: a white-hot point with a tight, quickly fading glare (no colour of its own; tinted by temperature)
 const TEX_STAR=glowTex([[0,'rgba(255,255,255,1)'],[0.045,'rgba(255,255,255,1)'],[0.10,'rgba(255,255,255,.62)'],[0.22,'rgba(255,255,255,.17)'],[0.45,'rgba(255,255,255,.045)'],[0.75,'rgba(255,255,255,.012)'],[1,'rgba(255,255,255,0)']]);
