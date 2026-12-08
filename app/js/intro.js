@@ -13,7 +13,8 @@
   // use the real logo file when it is present next to the page
   logo.addEventListener('load',()=>{logo.hidden=false;name.style.position='absolute';name.style.clip='rect(0 0 0 0)';name.style.width='1px';name.style.height='1px';name.style.overflow='hidden';logo.classList.toggle('in',name.classList.contains('in'));});
   logo.addEventListener('error',()=>{logo.remove();});logo.src='logo.png';
-  let T0=performance.now();let raf=0,done=false,warp=0,warpT=0,W=0,H=0,dpr=1,stars=[],neb=null,mx=0,my=0,px=0,py=0,meteor=null,nextMeteor=3500+Math.random()*7000,g=null;const meteors=[];
+  // PLAIN: the same deep, still star field as the loading screen, without the painted haze
+  const PLAIN=true;let bg=null,field=null;const T0=performance.now();let raf=0,done=false,warp=0,warpT=0,W=0,H=0,dpr=1,stars=[],neb=null,mx=0,my=0,px=0,py=0,meteor=null,nextMeteor=3500+Math.random()*7000,g=null;const meteors=[];
   const timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
   const show=(n,ms)=>later(()=>{n.classList.add('in');if(n===name)logo.classList.add('in');},reduce?150:ms);
   // ---- install as an app: Chrome and Edge offer this once the site qualifies; Safari uses Share › Add to Home Screen ----
@@ -64,6 +65,11 @@
   function build(){
     const small=Math.min(innerWidth,innerHeight)<700;dpr=Math.min(devicePixelRatio||1,small?1.5:2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+    // the dense, still field of faint stars of the loading screen, painted once
+    {field=document.createElement('canvas');field.width=cv.width;field.height=cv.height;const f=field.getContext('2d');f.scale(dpr,dpr);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const n=Math.round(Math.min(1400,W*H/900));
+      for(let i=0;i<n;i++){const m=Math.pow(r(),6),a=0.15+0.55*Math.pow(r(),1.6)+m*0.6;f.fillStyle='rgba('+(r()<.2?'255,232,206':r()<.3?'206,220,255':'255,255,255')+','+Math.min(1,a)+')';
+        const x=r()*W,y=r()*H,z=0.6+m*1.6;if(z<1)f.fillRect(x,y,1,1);else{f.beginPath();f.arc(x,y,z*0.8,0,6.283);f.fill();}}}
+    {const r=g.createRadialGradient(W/2,H*0.45,0,W/2,H*0.45,Math.max(W,H)*0.7);r.addColorStop(0,'#0a0d14');r.addColorStop(0.55,'#04060a');r.addColorStop(1,'#000');bg=r;}
     const n=Math.round(Math.max(900,Math.min(3200,W*H/420))*(small?0.6:1));let seed=20261111;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     const tints=['255,255,255','255,255,255','255,255,255','226,234,255','255,244,228','255,226,196','202,216,255'];
     stars=[];for(let i=0;i<n;i++){const m=Math.pow(rnd(),5.5); // a few bright stars, very many faint ones
@@ -78,10 +84,10 @@
     const t=(now-T0)/1000,cx=W/2,cy=H/2,S=Math.max(W,H)*0.62;
     px+=(mx-px)*0.035;py+=(my-py)*0.035;
     const wk=warp?Math.min(1,(now-warpT)/1700):0,we=wk*wk*wk; // entering: stars rush past
-    g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);
+    g.globalCompositeOperation='source-over';g.fillStyle=bg||'#000';g.fillRect(0,0,W,H);if(field){g.globalAlpha=Math.min(1,(now-T0)/1500)*(1-wk);g.drawImage(field,0,0,W,H);g.globalAlpha=1;}
     const rise=reduce?1:Math.min(1,t/3.2),glow=reduce?1:Math.max(0,Math.min(1,(t-1.4)/3));
-    if(neb){g.globalAlpha=0.9*Math.min(1,Math.max(0,(t-0.8)/3.5)||(reduce?1:0))*(1-we);const ns=Math.max(W,H)*1.5*(1+we*0.6);g.save();g.translate(cx-px*10,cy-py*10);g.rotate(-0.12+t*0.0016);g.drawImage(neb,-ns/2,-ns/2,ns,ns);g.restore();}
-    {g.globalAlpha=glow*0.5*(1-wk);const gr=g.createRadialGradient(cx,cy*0.96,0,cx,cy*0.96,Math.min(W,H)*0.6);gr.addColorStop(0,'rgba(120,132,160,.20)');gr.addColorStop(0.5,'rgba(70,80,104,.07)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);}
+    if(neb&&!PLAIN){g.globalAlpha=0.9*Math.min(1,Math.max(0,(t-0.8)/3.5)||(reduce?1:0))*(1-we);const ns=Math.max(W,H)*1.5*(1+we*0.6);g.save();g.translate(cx-px*10,cy-py*10);g.rotate(-0.12+t*0.0016);g.drawImage(neb,-ns/2,-ns/2,ns,ns);g.restore();}
+    if(!PLAIN){g.globalAlpha=glow*0.5*(1-wk);const gr=g.createRadialGradient(cx,cy*0.96,0,cx,cy*0.96,Math.min(W,H)*0.6);gr.addColorStop(0,'rgba(120,132,160,.20)');gr.addColorStop(0.5,'rgba(70,80,104,.07)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);}
     g.globalCompositeOperation='lighter';const rot=t*0.0022,cs=Math.cos(rot),sn=Math.sin(rot);g.lineCap='round';
     for(let i=0;i<stars.length;i++){const s=stars[i],k=1+we*s.z*9,x0=s.x*cs-s.y*sn,y0=s.x*sn+s.y*cs;
       const x=cx+x0*S*k-px*s.z*26,y=cy+y0*S*k-py*s.z*26;if(x<-40||x>W+40||y<-40||y>H+40)continue;
@@ -102,6 +108,10 @@
   }
   function loop(now){if(done)return;raf=requestAnimationFrame(loop);if(document.hidden)return;try{draw(now);}catch(e){cancelAnimationFrame(raf);cv.style.display='none';}}
   function finish(){if(done)return;if(!human){if(el.classList.contains('go'))el.classList.add('wait');return;} // still checking: hold at full warp
+    // the loading screen (boot.js) takes over from the warp: it covers the title screen, runs to 100% and fades out onto the map
+    const B=window.__boot;
+    if(B&&B.show){if(finish.h)return;finish.h=1;B.show();later(()=>{el.style.transition='none';el.classList.remove('wait');el.classList.add('out');},reduce?0:650);
+      B.then(()=>{done=true;window.__intro=false;dispatchEvent(new Event('cosmossian:entered'));later(cleanup,300);});return;}
     if(!window.__explorerReady&&performance.now()-T0<25000){if(!finish.w){finish.w=1;addEventListener('cosmossian:ready',finish,{once:true});}return;} // the universe is still being built underneath: keep warping
     done=true;window.__intro=false;el.classList.remove('wait');el.classList.add('out');dispatchEvent(new Event('cosmossian:entered'));later(cleanup,1200);}
   function cleanup(){cancelAnimationFrame(raf);timers.forEach(clearTimeout);removeEventListener('resize',onResize);removeEventListener('pointermove',onMove);removeEventListener('keydown',onKey,true);el.remove();stars=[];neb=null;}
@@ -110,9 +120,6 @@
   const onMove=e=>{mx=(e.clientX/innerWidth-0.5)*2;my=(e.clientY/innerHeight-0.5)*2;};
   const onKey=e=>{if(done)return;if(e.key==='Tab'){const f=[go,...el.querySelectorAll('#introTs iframe, .intro-links a, .tvpanel:not([hidden]) button:not([hidden])')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}else if(e.key!=='Enter'&&e.key!==' ')e.stopPropagation();else if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.intro-links')){e.stopPropagation();}else if(document.activeElement!==go){e.preventDefault();e.stopPropagation();enter();}};
   go.addEventListener('click',enter);addEventListener('resize',onResize);addEventListener('pointermove',onMove,{passive:true});addEventListener('keydown',onKey,true);
-  // the title sequence starts once the start-up screen (boot.js) has finished, so the two never play over each other
-  function start(){T0=performance.now();
-    show(name,2300);show(document.getElementById('introTag'),3500);show(go,4500);show(document.getElementById('introHuman'),4500);show(el.querySelector('.intro-links'),5300);
-    try{build();if(reduce)draw(performance.now()+4000);else raf=requestAnimationFrame(loop);}catch(e){cv.style.display='none';}}
-  if(window.__boot&&window.__boot.then)window.__boot.then(start);else start();
+  if(!skip){show(name,2300);show(document.getElementById('introTag'),3500);show(go,4500);show(document.getElementById('introHuman'),4500);show(el.querySelector('.intro-links'),5300);}
+  try{build();if(reduce)draw(performance.now()+4000);else raf=requestAnimationFrame(loop);}catch(e){cv.style.display='none';}
 })();
