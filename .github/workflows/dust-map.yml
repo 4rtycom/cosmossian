@@ -1,0 +1,28 @@
+# Samples the Edenhofer et al. (2024) 3D dust map onto the grid the Interstellar view uses (tools/data/dust3d.py) and
+# commits public/data/dust3d.bin and dust3d.json. Run it by hand: GitHub > Actions > Dust map > Run workflow.
+name: Dust map
+on:
+  workflow_dispatch:
+  push:
+    branches: [dust-3d]
+    paths: [tools/data/dust3d.py, .github/workflows/dust-map.yml]
+permissions:
+  contents: write
+jobs:
+  dust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install dustmaps astropy numpy healpy
+      - name: Download the map (about 3.2 GB) and sample it
+        run: python3 tools/data/dust3d.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add public/data/dust3d.bin public/data/dust3d.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Dust map: Edenhofer et al. (2024) sampled for the Interstellar view"
+          git push
