@@ -1,0 +1,17 @@
+/* ---------- Roman's first images: full-screen photo viewer ---------- */
+.modal.roman{padding:0;background:#02030a;flex-direction:column;align-items:stretch;justify-content:stretch;z-index:30}
+.rv-stage{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.rv-stage:active{cursor:grabbing}
+.rv-stage img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;image-rendering:auto;max-width:none}
+.rv-stage.loading::after{content:'Loading…';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);font-size:13px;letter-spacing:.08em}
+.rv-bar{margin:0 var(--gut-r) var(--gut-b) var(--gut-l);padding:14px 18px;display:grid;grid-template-columns:1fr auto;gap:6px 20px;align-items:start;border-radius:16px}
+.rv-txt h2{margin:0;font-size:18px}
+.rv-sub{color:var(--cyan);font-size:12px;letter-spacing:.04em;margin-top:2px}
+.rv-txt p{margin:8px 0 6px;font-size:13px;line-height:1.5;max-width:78ch;color:#d6deea}
+.rv-cred{font-size:11px;color:var(--muted)}
+.rv-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.rv-btns .mono{font-size:12px;color:var(--muted);min-width:3.2em;text-align:center}
+.rv-hint{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.chip.roman{border-color:rgba(255,190,110,.45)}
+@media (max-width:860px){.rv-bar{grid-template-columns:1fr;max-height:46vh;overflow:auto;padding:12px 14px}.rv-btns{justify-content:flex-start}.rv-txt p{font-size:12.5px}.rv-hint{display:none}}
+.rv-btns [hidden]{display:none!important}

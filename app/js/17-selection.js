@@ -125,6 +125,8 @@ function select(s){
   $('#tName').textContent=name;$('#tClass').textContent=cls;$('#tDesc').textContent=desc;
   const dot=$('#tDot');dot.style.background=color;dot.style.boxShadow='0 0 14px '+color;
   const bk=bhKeyFor(s);if(bk&&tier!=='bh')chips.unshift(`<button class="chip enter" type="button" data-bh="${bk}">${s.type==='ugal'?'Visit '+BHS[bk].name:'Fly to the event horizon'} (true scale) →</button>`);
+  {const rk=romanKey(s);if(rk)chips.push(`<button class="chip roman" type="button" data-roman="${rk}">Roman's first image (Dec 2026) →</button>`);
+   if(tier==='neb'&&NEB){const base=NEB.base||NEB.pk;if(romanNebAlt(base))chips.unshift(`<button class="chip enter" type="button" data-nebalt="1">${NEB.pk===romanNebAlt(base)?'Show the visible-light photograph':'Show Roman\'s infrared photograph'} →</button>`);}}
   $('#tChips').innerHTML=chips.join('');telemetry();teleMore(s);
   {const g=$('#teleGo'),me=active==='sol'?'Sun':active,sys=(s.type==='star'||s.type==='cat')&&!(inSystem()&&s.key===me)?s.key:null;g.hidden=!sys;g.dataset.sys=sys||'';g.dataset.go='';{let nb=null,nm='';if(tier!=='neb'){if(s.type==='mwo'&&GAL.objs[s.key]&&mwoIsNeb(GAL.objs[s.key].o)){nb='neb:mwo:'+s.key;nm=GAL.objs[s.key].o[1].split(' · ')[0];}else if(s.type==='dso'&&SKY.ready&&isNebType(SKY.dso[s.key][2])){nb='neb:dso:'+s.key;nm=dsoName(SKY.dso[s.key]);}}
     if(nb){try{const pk=nb.startsWith('neb:mwo:')?nb.slice(8):DSO_NEB[SKY.dso[+nb.slice(8)][5]];if(pk&&NEB_IMG[pk])nebLoad(pk);}catch(e){}g.hidden=false;g.dataset.go=nb;const t='Fly into the '+nm;g.title=t;g.setAttribute('aria-label',t);}}
@@ -139,6 +141,8 @@ function select(s){
 $('#teleBack').addEventListener('click',e=>{e.stopPropagation();if(fading)return;if(tier==='neb'){if(CK.on)setCockpit(false);exitNeb();}else systemOverview();});
 $('#teleGo').addEventListener('click',e=>{e.stopPropagation();const n=e.currentTarget.dataset.sys,gg=e.currentTarget.dataset.go;if(fading)return;if(gg)goFocus(gg);else if(n)fadeTo(()=>enterSystemOf(n));});
 $('#tChips').addEventListener('click',e=>{const b=e.target.closest('[data-body]');if(b){flyToBody(bodies[b.dataset.body]);return;}
+  const ro=e.target.closest('[data-roman]');if(ro){romanOpen(ro.dataset.roman);return;}
+  if(e.target.closest('[data-nebalt]')){nebRomanSwap();return;}
   const bq=e.target.closest('[data-bh]');if(bq){const k=bq.dataset.bh;fadeTo(()=>enterBH(k));return;}
   const eg=e.target.closest('[data-entergal]');if(eg){const k=eg.dataset.entergal;fadeTo(()=>enterGalaxyX(k));return;}
   const en=e.target.closest('[data-enter]');if(en){const n=en.dataset.enter;const op=STAR_OBJ[n]?STAR_OBJ[n].position:(CAT[n]&&CAT[n].pos);if(tier==='neighborhood'&&op&&C.gFixed.distanceTo(op)>0.5){if(STAR_OBJ[n])pickStar(n);else pickCat(n);setTimeout(()=>{if(tier==='neighborhood')fadeTo(()=>enterSystemOf(n));},900);}else fadeTo(()=>enterSystemOf(n));}});

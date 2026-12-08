@@ -37,7 +37,7 @@ addEventListener('resize',resize);resize();
   ['bReset','bLabels','bOrbits','bToday','bQuality','bExposure','bZoom','bHud'].forEach(id=>add(q('#'+id),IC[id][0],IC[id][1],true));div(true);
   {const hb=document.createElement('button');hb.type='button';hb.id='bHome';hb.addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}location.reload();});
     add(hb,'Back to the title screen','<path d="M2.500 7.500L8 3l5.500 4.500"/><path d="M4 6.500V13h3V9.500h2V13h3V6.500"/>',true);}
-  add(q('#bHelp'),IC.bHelp[0],IC.bHelp[1],true);add(q('#bCoffee'),'Buy me a coffee',null,true);add(q('#bAbout'),'About the data',null,true);div();
+  add(q('#bRoman'),'Roman\'s first images','<circle cx="8" cy="8" r="2.200"/><path d="M8 1.500v3M8 11.500v3M1.500 8h3M11.500 8h3M3.400 3.400l2 2M10.600 10.600l2 2M12.600 3.400l-2 2M5.400 10.600l-2 2"/>',true);  add(q('#bHelp'),IC.bHelp[0],IC.bHelp[1],true);add(q('#bCoffee'),'Buy me a coffee',null,true);add(q('#bAbout'),'About the data',null,true);div();
   const fold=document.createElement('button');fold.type='button';fold.id='railFold';fold.className='ric railfold';fold.dataset.tip='Show fewer buttons';fold.setAttribute('aria-label','Show more or fewer buttons');
   fold.innerHTML='<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500l3-3 3 3"/></svg>';rail.appendChild(fold);
   document.body.appendChild(rail);const z=q('.zoom');if(z)z.remove();
