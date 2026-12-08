@@ -43,7 +43,9 @@ def main():
         ok = (r > lo) & (r < hi)
         d = np.zeros_like(X)
         if ok.any():
-            c = SkyCoord(u=X[ok] * u.pc, v=Y[ok] * u.pc, w=Z[ok] * u.pc, representation_type='cartesian', frame='galactic')
+            xo, yo, zo = X[ok], Y[ok], Z[ok]
+            c = SkyCoord(l=np.degrees(np.arctan2(yo, xo)) % 360 * u.deg, b=np.degrees(np.arctan2(zo, np.hypot(xo, yo))) * u.deg,
+                         distance=r[ok] * u.pc, frame='galactic')
             v = np.asarray(q.query(c), dtype=np.float32)
             d[ok] = np.nan_to_num(v, nan=0.0, posinf=0.0, neginf=0.0)
         vol[k] = np.clip(d, 0, None)
