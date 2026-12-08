@@ -43,7 +43,7 @@ def main():
         ok = (r > lo) & (r < hi)
         d = np.zeros_like(X)
         if ok.any():
-            c = SkyCoord(x=X[ok] * u.pc, y=Y[ok] * u.pc, z=Z[ok] * u.pc, representation_type='cartesian', frame='galactic')
+            c = SkyCoord(u=X[ok] * u.pc, v=Y[ok] * u.pc, w=Z[ok] * u.pc, representation_type='cartesian', frame='galactic')
             v = np.asarray(q.query(c), dtype=np.float32)
             d[ok] = np.nan_to_num(v, nan=0.0, posinf=0.0, neginf=0.0)
         vol[k] = np.clip(d, 0, None)

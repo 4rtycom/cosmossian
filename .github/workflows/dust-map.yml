@@ -14,14 +14,23 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Keep the downloaded map between runs
-        uses: actions/cache@v4
+      - name: Reuse the downloaded map
+        uses: actions/cache/restore@v4
         with:
           path: ~/dustmaps
           key: edenhofer2023-main
       - name: Tools
         run: pip install dustmaps astropy numpy healpy
-      - name: Download the map (about 3.2 GB) and sample it
+      - name: Download the map (about 3.2 GB)
+        run: python3 -c "import os;from dustmaps.config import config;config['data_dir']=os.path.expanduser('~/dustmaps');os.makedirs(config['data_dir'],exist_ok=True);import dustmaps.edenhofer2023 as e;e.fetch()"
+      - name: Keep the map for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/dustmaps
+          key: edenhofer2023-main
+        continue-on-error: true
+      - name: Sample it
         run: python3 tools/data/dust3d.py
       - name: Commit
         run: |
