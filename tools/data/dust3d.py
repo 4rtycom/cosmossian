@@ -28,7 +28,9 @@ def main():
     from astropy.coordinates import SkyCoord
     import astropy.units as u
     q = e23.Edenhofer2023Query(integrated=False)
-    lo, hi = float(q.distance_bounds[0]), float(q.distance_bounds[-1])
+    db = q.distance_bounds
+    db = db.to_value(u.pc) if hasattr(db, 'to_value') else np.asarray(db, float)
+    lo, hi = float(db[0]), float(db[-1])
     print('distance bounds', lo, hi)
 
     xs = X0 + (np.arange(NX) + 0.5) * (X1 - X0) / NX
