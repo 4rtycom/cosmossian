@@ -1,0 +1,30 @@
+# Fetches Roman's first images (NASA, 7 December 2026) from STScI, scales them and commits them to public/tex/roman/.
+# Run it by hand: GitHub > Actions > Roman photos > Run workflow. It runs by itself on a push to the roman-first-light branch.
+# Running it again replaces the files with fresh copies; nothing changes if STScI's files are the same.
+name: Roman photos
+on:
+  workflow_dispatch:
+  push:
+    branches: [roman-first-light]
+    paths: [tools/data/roman_photos.py, .github/workflows/roman-photos.yml]
+permissions:
+  contents: write
+jobs:
+  roman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install numpy scipy pillow
+      - name: Download and scale (about 130 MB from stsci-opo.org)
+        run: python3 tools/data/roman_photos.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add public/tex/roman
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          ls -la public/tex/roman
+          git commit -m "Roman's first images: scaled copies and relief maps"
+          git push
