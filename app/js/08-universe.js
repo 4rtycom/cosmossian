@@ -65,7 +65,7 @@ function genGalaxy(type,S,seed,opt){opt=opt||{};
      if(type==='lenticular'){const a=R()*TAU,r=S*(0.5+R()*0.45);x=r*Math.cos(a);z=r*Math.sin(a);}
      else{const k=(R()*nA)|0,r=bar+(S-bar)*Math.pow(R(),0.8),th=Math.log(r/bar)/b+k*Math.PI,rr=r-(S*0.012+r*0.035)+gs()*(S*0.006+r*0.012);x=rr*Math.cos(th);z=rr*Math.sin(th);}
      if(type!=='lenticular'&&R()<0.3){const ang=Math.atan2(z,x)+0.6+R()*0.5,t=R()*S*0.06;x+=Math.cos(ang)*t;z+=Math.sin(ang)*t;Sz[i]=S*(0.006+R()*0.008);P.set([x,gs()*S*0.0025,z],i*3);Cc.set([.15+R()*.25,0,0],i*3);continue;}
-     P.set([x,gs()*S*0.0025,z],i*3);Cc.set([.5+R()*.5,0,0],i*3);Sz[i]=S*(0.012+R()*0.018);}
+     P.set([x,gs()*S*0.0025,z],i*3);Cc.set([.4+R()*.4,0,0],i*3);Sz[i]=S*(0.02+R()*0.028);}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aColor',new THREE.BufferAttribute(Cc,3));g.setAttribute('aSize',new THREE.BufferAttribute(Sz,1));
    const dm=dustMat(80,type==='lenticular'?0.7:0.22,ROT);GAL.mats.push(dm);const dp=new THREE.Points(g,dm);dp.frustumCulled=false;dp.renderOrder=5;grp.add(dp);}
   if(opt.jet){const JN=4000,jp=new Float32Array(JN*3),jc=new Float32Array(JN*3),js=new Float32Array(JN);

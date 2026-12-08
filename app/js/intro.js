@@ -102,7 +102,10 @@
   }
   function loop(now){if(done)return;raf=requestAnimationFrame(loop);if(document.hidden)return;try{draw(now);}catch(e){cancelAnimationFrame(raf);cv.style.display='none';}}
   function finish(){if(done)return;if(!human){if(el.classList.contains('go'))el.classList.add('wait');return;} // still checking: hold at full warp
-    if(!window.__explorerReady&&performance.now()-T0<25000){if(!finish.w){finish.w=1;addEventListener('cosmossian:ready',finish,{once:true});}return;} // the universe is still being built underneath: keep warping
+    // from the title screen to the map through the loading screen (boot.js), which runs until the universe is built
+    if(window.__boot&&window.__boot.show&&!finish.b){finish.b=1;window.__boot.show().then(()=>{finish.ok=1;finish();});return;}
+    if(finish.b&&!finish.ok)return;
+    if(!window.__boot&&!window.__explorerReady&&performance.now()-T0<25000){if(!finish.w){finish.w=1;addEventListener('cosmossian:ready',finish,{once:true});}return;} // no loading screen: keep warping
     done=true;window.__intro=false;el.classList.remove('wait');el.classList.add('out');dispatchEvent(new Event('cosmossian:entered'));later(cleanup,1200);}
   function cleanup(){cancelAnimationFrame(raf);timers.forEach(clearTimeout);removeEventListener('resize',onResize);removeEventListener('pointermove',onMove);removeEventListener('keydown',onKey,true);el.remove();stars=[];neb=null;}
   function enter(){if(warp||done)return;wantEnter=true;if(needVisitor&&!human){say('Please confirm you are human to enter.');return;}go.disabled=true;el.classList.add('go');if(reduce||cv.style.display==='none'){finish();return;}warp=1;warpT=performance.now();later(finish,2400);}
@@ -110,9 +113,8 @@
   const onMove=e=>{mx=(e.clientX/innerWidth-0.5)*2;my=(e.clientY/innerHeight-0.5)*2;};
   const onKey=e=>{if(done)return;if(e.key==='Tab'){const f=[go,...el.querySelectorAll('#introTs iframe, .intro-links a, .tvpanel:not([hidden]) button:not([hidden])')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}else if(e.key!=='Enter'&&e.key!==' ')e.stopPropagation();else if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.intro-links')){e.stopPropagation();}else if(document.activeElement!==go){e.preventDefault();e.stopPropagation();enter();}};
   go.addEventListener('click',enter);addEventListener('resize',onResize);addEventListener('pointermove',onMove,{passive:true});addEventListener('keydown',onKey,true);
-  // the title sequence starts once the start-up screen (boot.js) has finished, so the two never play over each other
   function start(){T0=performance.now();
     show(name,2300);show(document.getElementById('introTag'),3500);show(go,4500);show(document.getElementById('introHuman'),4500);show(el.querySelector('.intro-links'),5300);
     try{build();if(reduce)draw(performance.now()+4000);else raf=requestAnimationFrame(loop);}catch(e){cv.style.display='none';}}
-  if(window.__boot&&window.__boot.then)window.__boot.then(start);else start();
+  start();
 })();
