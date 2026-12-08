@@ -482,15 +482,16 @@ uniform float uTime,uSpin,uRref,uRcore;
 vec3 rotP(vec3 p){if(uSpin==0.)return p;float r=length(p.xz);float a=uTime*uSpin*mix(1.0,uRref/max(r,uRcore),0.3);float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);}
 #include <common>
 #include <logdepthbuf_pars_vertex>
-void main(){vec4 mv=modelViewMatrix*vec4(rotP(position),1.);gl_Position=projectionMatrix*mv;float s=aSize*uPR*900./max(-mv.z,1e-3);gl_PointSize=clamp(s,1.,uMax*uPR);vA=min(1.,s/(gl_PointSize))*aColor.r;
+void main(){vec4 mv=modelViewMatrix*vec4(rotP(position),1.);gl_Position=projectionMatrix*mv;float s=aSize*uPR*900./max(-mv.z,1e-3);gl_PointSize=clamp(s,1.,uMax*uPR);vA=min(1.,s/(gl_PointSize))*aColor.r*smoothstep(6.*uPR,26.*uPR,s);
 #include <logdepthbuf_vertex>
 }`,
     fragmentShader:`uniform float uGain;varying float vA;
 #include <logdepthbuf_pars_fragment>
 void main(){
 #include <logdepthbuf_fragment>
-vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.;if(r2>1.)discard;gl_FragColor=vec4(0.,0.,0.,exp(-r2*2.5)*(1.-r2)*uGain*vA);}`});
-  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.ZeroFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;
+vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.;if(r2>1.)discard;float a=exp(-r2*2.5)*(1.-r2)*uGain*vA;gl_FragColor=vec4(vec3(.62,.8,1.)*a,a);}`});
+  // dust dims blue light more than red, so lanes look brown against the arms, not black
+  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.ZeroFactor;m.blendDst=THREE.OneMinusSrcColorFactor;
   return extOpts(m);
 }
 function extOpts(m){m.extensions={derivatives:true,fragDepth:true};return m;}
