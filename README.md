@@ -13,7 +13,9 @@ cosmossian/
   app/css/              # styles, in page order
   app/js/               # scripts: intro.js (title screen) and 00-core.js to 28-frame-loop.js (the explorer)
   app/data/             # built-in data snapshots written into the page
-  tools/build.mjs       # builds public/index.html from app/
+  tools/build.mjs       # builds public/index.html from app/, then runs build-pages.mjs
+  tools/build-pages.mjs # guide pages (/explore/, /faq/, /about/, Roman images), sitemap.xml, llms.txt
+  tools/indexnow.mjs    # tells Bing and others that pages changed; run after a deploy
   tools/shots.mjs       # saves a fixed set of pictures, to compare two versions
   tools/check-sky.mjs   # measures the drawn sky against real values
   tools/tiles/          # cuts elevation maps into tiles
@@ -58,6 +60,12 @@ Embedded `<script>` snapshots in the page (the larger ones are kept in `app/data
 | `livemeta` | refresh metadata; replaced from KV key `meta` |
 | `meteorites` | static snapshot; the Worker does not refresh this |
 | `showers` | static snapshot; the Worker does not refresh this |
+
+## Search engines and AI assistants
+
+The explorer is one page drawn on a canvas, so search engines and AI assistants read the guide pages instead. `tools/build-pages.mjs` builds them at every build from the explorer's own tables in `app/js/` (planets, moons, the Milky Way objects, galaxies, cosmic structure, black holes): one page per place under `/explore/<name>/`, plus `/explore/`, `/faq/`, `/about/` and `/roman-space-telescope-first-images/`. Each page has the facts, structured data (schema.org JSON-LD) and a button into the explorer: `/?go=<place>` opens a place once you are in (`app/js/26c-links.js`), and `/?roman=<key>` opens a Roman image. The build also writes `sitemap.xml`, `llms.txt` and `llms-full.txt`. These files are not in git. `public/robots.txt` lets every crawler in, apart from `/api/`.
+
+After a deploy that changes pages, run `node tools/indexnow.mjs` to tell Bing (which also feeds ChatGPT search and Copilot), Yandex, Seznam and Naver.
 
 ## Requirements
 

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Explore the universe in 3D, from the surface of Mars to distant galaxies. Discover planets, stars and constellations in a free atlas built with real astronomy data.">
-<meta property="og:title" content="Cosmossian">
-<meta property="og:description" content="The Universe Is Yours to Explore.">
+<meta property="og:title" content="Cosmossian: Interactive 3D Map of the Universe">
+<meta property="og:description" content="Fly from the surface of Mars to distant galaxies in a free 3D atlas of the Universe, built on real astronomy data. No download, no account.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cosmossian.com/">
 <meta property="og:site_name" content="Cosmossian">
@@ -13,10 +13,12 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Cosmossian logo">
+<meta property="og:image:alt" content="Cosmossian, an interactive 3D map of the Universe">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Cosmossian">
-<meta name="twitter:description" content="The Universe Is Yours to Explore.">
+<meta name="twitter:title" content="Cosmossian: Interactive 3D Map of the Universe">
+<meta name="twitter:site" content="@cosmossiancom">
+<meta name="twitter:description" content="Fly from the surface of Mars to distant galaxies in a free 3D atlas of the Universe, built on real astronomy data.">
 <meta name="twitter:image" content="https://cosmossian.com/og-image.png">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -27,6 +29,10 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Interactive 3D Map of the Universe | Cosmossian</title>
+<link rel="canonical" href="https://cosmossian.com/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="alternate" type="text/plain" title="Cosmossian for AI assistants" href="/llms.txt">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://cosmossian.com/#site","url":"https://cosmossian.com/","name":"Cosmossian","alternateName":"Cosmossian: Interactive 3D Map of the Universe","inLanguage":"en","publisher":{"@id":"https://cosmossian.com/#org"}},{"@type":"Organization","@id":"https://cosmossian.com/#org","name":"4RTY","url":"https://4rty.com","foundingDate":"2022","address":{"@type":"PostalAddress","addressLocality":"Amsterdam","addressCountry":"NL"}},{"@type":"WebApplication","@id":"https://cosmossian.com/#app","name":"Cosmossian","url":"https://cosmossian.com/","description":"A free interactive 3D map of the Universe that runs in the browser: planet surfaces, the Solar System with live planet positions, nearby stars, nebulae you can fly through, black holes at true scale, the Milky Way and distant galaxies, built on real astronomy data.","applicationCategory":"EducationalApplication","applicationSubCategory":"Astronomy","operatingSystem":"Any (web browser with WebGL 2)","browserRequirements":"Requires WebGL 2","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"inLanguage":"en","image":"https://cosmossian.com/og-image.png","screenshot":["https://cosmossian.com/screens/wide.jpg","https://cosmossian.com/screens/narrow.jpg","https://cosmossian.com/press/06-nebula.jpg","https://cosmossian.com/press/01-black-hole.jpg"],"featureList":["Live planet positions (VSOP87)","Planet and moon surfaces from spacecraft maps","3D nebulae on real telescope photographs","True-scale black holes","Milky Way and local Universe maps","Spacecraft cockpit with orbital mechanics","Live satellites, ISS, exoplanets, asteroids and space weather","NASA Roman Space Telescope first images","TV mode"],"publisher":{"@id":"https://cosmossian.com/#org"},"creator":{"@id":"https://cosmossian.com/#org"},"sameAs":["https://x.com/cosmossiancom","https://www.linkedin.com/company/146970369/","https://www.producthunt.com/products/cosmossian","https://www.youtube.com/@Cosmossian"]}]}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -74,6 +80,7 @@
       <button type="button" id="tvHere" class="tvgo alt">Start TV mode on this screen</button>
       <p class="tvt small">Then share this screen: in Chrome use <b>⋮ › Cast</b>; on an iPhone or Mac use <b>Screen Mirroring</b> (AirPlay). On a smart TV, open <b>cosmossian.com/?tv=1</b> in its browser.</p>
     </div>
+    <a id="introGuide" class="sq" href="/explore/" aria-label="Guide to the places in Cosmossian" title="Guide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 3.500h4a1.500 1.500 0 0 1 1.500 1.500v8a1.500 1.500 0 0 0-1.500-1.500h-4zM13.500 3.500h-4A1.500 1.500 0 0 0 8 5v8a1.500 1.500 0 0 1 1.500-1.500h4z"/></svg></a>
     <a id="introCoffee" class="sq coffee" aria-label="Buy me a coffee" title="Buy me a coffee" href="https://buymeacoffee.com/glennkuipers" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h8v4.200a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M11 7h1.300a1.700 1.700 0 0 1 0 3.400H11"/><path d="M5.500 1.800v1.800M8.500 1.800v1.800"/></svg></a>
     <a id="introInstall" class="sq tvbtn" href="#" role="button" aria-label="Install app" title="Install app" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg></a>
     </div>
@@ -82,6 +89,7 @@
 <script>
 {{include js/intro.js}}
 </script>
+<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;color:#e6ecf5;font:16px/1.6 system-ui,sans-serif"><h1>Cosmossian: Interactive 3D Map of the Universe</h1><p>Cosmossian is a free 3D atlas of the Universe built on real astronomy data, from planet surfaces to distant galaxies. The 3D map needs JavaScript and WebGL 2.</p><p><a style="color:#00d2ff" href="/explore/">Guide to every place</a> · <a style="color:#00d2ff" href="/roman-space-telescope-first-images/">Roman Space Telescope first images</a> · <a style="color:#00d2ff" href="/faq/">FAQ</a> · <a style="color:#00d2ff" href="/about/">About</a></p></div></noscript>
 <canvas id="scene" aria-label="Interactive 3D view of the Milky Way, nearby stars, the Solar System and planetary surfaces"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <div id="fade"></div>
@@ -224,6 +232,7 @@
   <div class="sheet glass">
     <div class="sheet-head"><h2 id="aboutTitle">Sources &amp; methods</h2><button id="aboutClose" class="pill" type="button">Close</button></div>
     <p class="lead">What in Cosmossian is measured, what is computed, and what is illustrative. Values are rounded for display.</p>
+    <p>Read about every place in the <a href="/explore/">guide</a>, the <a href="/faq/">FAQ</a> and the <a href="/about/">about page</a>.</p>
     <h3>Computed from real data</h3>
     <ul>
       <li><b>Planet positions</b> from the Astronomy Engine library (Don Cross; MIT licence), which uses the VSOP87 planetary theory: good to about an arcminute. The orbit lines are drawn from the JPL Keplerian elements of E. M. Standish (“Approximate Positions of the Planets”, valid 1800–2050).</li>
@@ -327,6 +336,7 @@
 {{include js/25-audio.js}}
 {{include js/26-interface.js}}
 {{include js/26b-roman.js}}
+{{include js/26c-links.js}}
 {{include js/27-tv-mode.js}}
 {{include js/28-frame-loop.js}}
 </script>

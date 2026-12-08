@@ -16,3 +16,6 @@ let n = 0;
 const html = readFileSync(join(app, 'index.html'), 'utf8').replace(/\{\{include ([^}\s]+)\}\}/g, (_, rel) => { n++; return read(rel); });
 writeFileSync(join(root, 'public', 'index.html'), html);
 console.log(`built public/index.html from ${n} parts (${(html.length / 1024).toFixed(0)} KB)`);
+
+// the guide pages, sitemap and llms.txt (tools/build-pages.mjs)
+await import('./build-pages.mjs');
