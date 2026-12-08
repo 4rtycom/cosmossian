@@ -16,3 +16,11 @@ credentials.json
 /public/index.html
 # pictures from tools/shots.mjs
 /shots/
+# built by tools/build-pages.mjs
+/public/explore/
+/public/about/
+/public/faq/
+/public/roman-space-telescope-first-images/
+/public/sitemap.xml
+/public/llms.txt
+/public/llms-full.txt

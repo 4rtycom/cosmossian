@@ -1,0 +1,6 @@
+# Cosmossian: everyone is welcome, search engines and AI assistants alike. Only the live-data endpoints are left out.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://cosmossian.com/sitemap.xml
