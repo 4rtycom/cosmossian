@@ -42,7 +42,7 @@ function updateUniforms(){
 function updateLabels(){
   const W=innerWidth,H=innerHeight;const placed=[];
   labels.forEach(L=>{
-    const vis=labelsOn&&LF[L.cat]!==false&&L.show();const dashY=CK.on?H*0.565:1e9;const topY=CK.on?H*0.15:-1;const xLim=CK.on?Math.min(1.1,1.1/(Math.tan(camera.fov*DEG/2)*camera.aspect)):1.1;
+    const vis=labelsOn&&LF[L.cat]!==false&&(!BEY.on||L.bey)&&L.show();const dashY=CK.on?H*0.565:1e9;const topY=CK.on?H*0.15:-1;const xLim=CK.on?Math.min(1.1,1.1/(Math.tan(camera.fov*DEG/2)*camera.aspect)):1.1;
     if(vis){if(!!L.pick!==L.clk){L.clk=!!L.pick;L.el.classList.toggle('clk',L.clk);}L.obj.getWorldPosition(_v);_v.project(camera);
       if(_v.z<1&&_v.z>-1&&Math.abs(_v.x)<xLim&&Math.abs(_v.y)<1.1&&(1-_v.y)/2*H<dashY&&(1-_v.y)/2*H>topY&&!(declutter&&!L.el.classList.contains('sel')&&(()=>{const x=(_v.x+1)/2*W+10,y=(1-_v.y)/2*H-9;if(!L.w||L.t!==L.el.innerHTML){L.t=L.el.innerHTML;L.w=L.el.offsetWidth||80;L.h=L.el.offsetHeight||20;}for(const r of placed)if(x<r[0]+r[2]+4&&x+L.w+4>r[0]&&Math.abs(y-r[1])<Math.max(L.h,r[3])+2)return true;placed.push([x,y,L.w,L.h]);return false;})())){L.x=(_v.x+1)/2*W+10;L.y=(1-_v.y)/2*H-9;L.el.style.transform=`translate3d(${L.x.toFixed(1)}px,${L.y.toFixed(1)}px,0)`;if(!L.on){L.el.style.opacity=1;L.el.style.visibility='visible';L.on=true;}return;}}
     if(L.on){L.el.style.opacity=0;L.el.style.visibility='hidden';L.on=false;}
@@ -94,6 +94,7 @@ function frame(now){
     else if(inMW()){const q=new V3();GAL.sgr.getWorldPosition(q);if(q.distanceTo(camera.position)<5)hit='sgra';
       else for(const o of MWOBJ){const ob=GAL.objs[o[0]];if(BHS[o[0]]&&ob){ob.sp.getWorldPosition(q);if(q.distanceTo(camera.position)<1.2){hit=o[0];break;}}}}
     if(hit){const ap=tier==='universe'?camera.position.clone().sub(UCL[hit].o.position).normalize():null;A.busy=true;toast('Falling toward the event horizon \u2013 true scale',3200);fadeTo(()=>{enterBH(hit);if(ap){C.th=C.gTh=Math.atan2(ap.x,ap.z);C.ph=C.gPh=clamp(Math.acos(clamp(ap.y,-1,1)),.2,Math.PI-.2);}A.busy=false;A.until=performance.now()+10000;});}}}
+  beyondTick(dt);
   if(universe.visible){cmb.material.uniforms.uCamObj.value.copy(camera.position);cmb.worldToLocal(cmb.material.uniforms.uCamObj.value);}
   if(galaxy.visible||galaxyX.visible){
     const upd=(items,R)=>{if(!R)return;items.forEach(it=>{const r=Math.hypot(it.b.x,it.b.z),a=rotAngle(r,R),c=Math.cos(a),s=Math.sin(a);it.o.position.set(c*it.b.x-s*it.b.z,it.b.y,s*it.b.x+c*it.b.z);});};
@@ -138,7 +139,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,SKZ,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={BEY,C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,SKZ,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment
