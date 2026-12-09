@@ -128,8 +128,8 @@ else p=exp(-pow((r-0.55)/0.25,2.))+0.4*exp(-4.*r*r);              // shell: plan
 float I=vPar.x*p*uExp*smoothstep(1.6,1.15,r)*uFade;
 vec3 c=mix(vec3(1.),vC,uSat)*I;gl_FragColor=vec4(c/(1.+I),1.);}`});
   m.extensions={fragDepth:true};DSL.mesh=new THREE.Mesh(g,m);DSL.mesh.frustumCulled=false;DSL.mesh.layers.set(1);DSL.mesh.renderOrder=-5;realSky.add(DSL.mesh);DSL.n=n;}
-// ---- telescope zoom: narrows the field of view (50 degrees, then 16, then 5) and turns to the selected sky object
-const SKYZ={i:0,fov:[50,16,5],name:['1\u00d7','3\u00d7','10\u00d7']};
+// ---- telescope zoom: narrows the field of view (50 degrees down to 0.15; from 5 degrees on, real sky photographs fill the view: 21c) and turns to the selected sky object
+const SKYZ={i:0,fov:[50,16,5,1.5,0.5,0.15],name:['1\u00d7','3\u00d7','10\u00d7','33\u00d7','100\u00d7','333\u00d7']};
 function skyLookAt(s){if(!s||!SKY.ready||!(s.type==='hyg'||s.type==='dso'||s.type==='con'))return false;
   const d=new V3();if(s.type==='con')d.copy(SKY.cons[s.key].o.position);else{const p=skyPt(s);d.set(p[0],p[1],p[2]);}
   d.normalize().applyQuaternion(realSky.quaternion);const th=Math.atan2(-d.x,-d.z);
@@ -150,7 +150,7 @@ function skyxTick(on,ad,day){
 function updateRealSky(ad,day){if(!SKY.ready)return;const on=tier==='solar'||tier==='exo'||tier==='surface';SKY.on=on;realSky.visible=on;skyxTick(on,ad,day);if(!on)return;
   if(!GAIA.state)loadGaia();
   if(SKY.host!==active)buildRealSky();realSky.position.copy(camera.position);realSky.scale.setScalar(TS?1e5:1);
-  const pr=renderer.getPixelRatio(),u=SKY.pts.material.uniforms;u.uPR.value=pr;u.uFade.value=1-day;u.uAd.value=ad;
+  const zo=skyZoomTick(day),pr=renderer.getPixelRatio(),u=SKY.pts.material.uniforms;u.uPR.value=pr;u.uFade.value=(1-day)*(1-0.92*zo);MWSKY.fade.value*=1-zo;DSL.fade.value*=1-zo;u.uAd.value=ad;
   const map=!CK.on;SKY.lines.visible=map&&LF.constellations!==false&&day<0.5&&active==='sol';SKY.dpts.visible=map&&LF.deepsky!==false&&active==='sol'&&day<0.5;SKY.dpts.material.uniforms.uPR.value=pr;
   const okv=map&&day<0.5,ci=okv?conOf(selected):-1,one=okv&&selected&&(selected.type==='hyg'||selected.type==='dso')&&(selected.type!=='dso'||active==='sol');
   const key=ci>=0?ci+'@'+SKY.host:one?selected.type+selected.key+'@'+SKY.host:null;

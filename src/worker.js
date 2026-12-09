@@ -90,7 +90,25 @@ async function route(request, env, ctx) {
   if (p === '/' || p === '/index.html') return page(request, env);
   // terrain tiles that are not files in public/tiles/ come from the R2 bucket (binding TILES)
   if (p.startsWith('/tiles/')) return tile(request, env, p);
+  if (p.startsWith('/hips/')) return hips(request, env, ctx, p);
   return env.ASSETS.fetch(request);
+}
+
+// Sky photographs for the deep zoom: /hips/<survey>/Norder<k>/Dir<d>/Npix<n>.jpg, HiPS tiles of the Pan-STARRS1 and 2MASS colour
+// surveys from CDS Strasbourg (ODbL 1.0; "clonableOnce": they may be mirrored). The first request for a tile fetches it from CDS and
+// keeps a copy in R2 under hips/, so CDS serves each tile to us at most once and nobody waits on Strasbourg twice.
+const HIPS = { ps1: 'https://alasky.cds.unistra.fr/Pan-STARRS/DR1/color-i-r-g', '2mass': 'https://alasky.cds.unistra.fr/2MASS/Color' };
+async function hips(request, env, ctx, p) {
+  const m = /^\/hips\/(ps1|2mass)\/Norder(\d{1,2})\/Dir(\d{1,9})\/Npix(\d{1,10})\.jpg$/.exec(p);
+  if (!m || +m[2] > 11 || +m[3] !== Math.floor(+m[4] / 10000) * 10000) return text('not found', 404);
+  const key = 'hips/' + m[1] + '/' + m[2] + '/' + m[4] + '.jpg';
+  const head = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' };
+  if (env.TILES) { const obj = await env.TILES.get(key); if (obj) return secure(new Response(request.method === 'HEAD' ? null : obj.body, { headers: { ...head, ETag: obj.httpEtag } })); }
+  const r = await fetch(`${HIPS[m[1]]}/Norder${m[2]}/Dir${m[3]}/Npix${m[4]}.jpg`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+  if (!r.ok) return text('not found', 404, { 'Cache-Control': 'public, max-age=86400' }); // outside the survey's sky: the explorer falls back to the other one
+  const buf = await r.arrayBuffer();
+  if (env.TILES && ctx && buf.byteLength > 1000) ctx.waitUntil(env.TILES.put(key, buf, { httpMetadata: { contentType: 'image/jpeg', cacheControl: head['Cache-Control'] } }));
+  return secure(new Response(request.method === 'HEAD' ? null : buf, { headers: head }));
 }
 
 // Terrain tiles: /tiles/<body>/<kind>/<level>/<row>/<col>.png (heights) or .jpg (colour). The shallow levels are files in public/tiles/ and never reach this
