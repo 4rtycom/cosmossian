@@ -114,3 +114,24 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
         run: aws s3 ls s3://cosmossian-tiles/earth/ --recursive --summarize --endpoint-url https://3d02ed85d24a63b7d5f6ed0b22d78115.r2.cloudflarestorage.com | tail -2
+  mars-colour:
+    if: inputs.world == 'mars' || inputs.world == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install numpy opencv-python-headless rasterio
+      - name: Read the Viking colour mosaic from USGS (12 GB, in bands) and cut it into tiles
+        run: python3 tools/tiles/mars_color.py https://planetarymaps.usgs.gov/mosaic/Mars_Viking_MDIM21_ClrMosaic_global_232m.tif out/mars/col
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: >
+          aws s3 sync out/mars/col s3://cosmossian-tiles/mars/col
+          --endpoint-url https://3d02ed85d24a63b7d5f6ed0b22d78115.r2.cloudflarestorage.com
+          --content-type image/jpeg --cache-control "public, max-age=31536000, immutable" --size-only --only-show-errors

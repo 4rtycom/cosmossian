@@ -1,7 +1,7 @@
 /* ================= TERRAIN: real elevation, in tiles =================
    The Moon's measured heights (LRO laser altimeter, from NASA's CGI Moon Kit) are cut into tiles in six levels of detail, from 2 to 64
    samples per degree (474 m per sample); Mars's (MOLA, Mars Global Surveyor; USGS 463 m mosaic) in seven, down to 128 per degree; Earth's relief (NOAA ETOPO 2022) in
-   seven and its colour (NASA Blue Marble, 500 m) in eight. Near the Moon, the nine tiles around the point under the camera are joined into one height
+   seven and its colour (NASA Blue Marble, 500 m) in eight; Mars's colour (Viking MDIM 2.1 colorized, 232 m) in eight. Near the Moon, the nine tiles around the point under the camera are joined into one height
    map, at the level that matches what a pixel on screen covers, and the surface shader shades the ground from it (uElv). Farther out,
    and outside that map, the small built-in height map is used as before. Tiles: tools/tiles/moon_elev.py and mars_elev.py. The Moon's levels 0 to 2
    are files in public/tiles/; Mars's levels and the Moon's deeper ones are served by the Worker from the R2 bucket, and if they are not there the map simply stops at the
@@ -10,7 +10,7 @@ LOADER.stage('Raising the terrain');
 // per world and layer: the deepest level there is; for heights, how a tile's 16 bits turn into km (km = (v - 20000) / div + off,
 // off making the tiles agree with the small built-in map: Mars's is stored from -8.5 km up); colour tiles are JPEG photographs
 const TERR={T:360,min:1,cache:new Map(),next:0,
-  layers:[{w:'moon',kind:'elev',max:5,div:2000,off:0},{w:'mars',kind:'elev',max:6,div:2000,off:8.5},
+  layers:[{w:'moon',kind:'elev',max:5,div:2000,off:0},{w:'mars',kind:'elev',max:6,div:2000,off:8.5},{w:'mars',kind:'col',max:7},
     {w:'earth',kind:'elev',max:6,div:1000,off:0},{w:'earth',kind:'col',max:7}],
   url:(L,k,r,c)=>`tiles/${L.w}/${L.kind}/${k}/${r}/${c}.${L.kind==='col'?'jpg':'png'}`};
 for(const L of TERR.layers)Object.assign(L,{want:null,have:null,busy:false,tex:null,data:null,cv:null,half:false,dead:{},
