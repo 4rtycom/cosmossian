@@ -138,7 +138,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,SKZ,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment
