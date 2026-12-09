@@ -86,6 +86,8 @@ uniform float uOct,uTime,uSeed,uBump,uAtm,uCC,uCSh;
 // real elevation near the camera: uElv holds heights in km for a patch of the globe; uElvRect is its west edge, its top, the angle it
 // spans (radians) and whether it is there; uElvK is 1 / the body's radius in km, and the size of one sample in the patch
 uniform sampler2D uElv;uniform vec4 uElvRect;uniform vec2 uElvK;
+// colour photographs near the camera, the same way (Earth: NASA Blue Marble at 500 m); uColRect as uElvRect
+uniform sampler2D uCol;uniform vec4 uColRect;
 vec4 cl_cub(float v){vec4 n=vec4(1.,2.,3.,4.)-v;vec4 s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
 float cl_elv(vec2 uv){float ts=uElvK.y;uv=uv/ts-0.5;vec2 f=fract(uv);uv-=f;vec4 xc=cl_cub(f.x),yc=cl_cub(f.y);vec4 c=uv.xxyy+vec2(-0.5,1.5).xyxy;
  vec4 s=vec4(xc.xz+xc.yw,yc.xz+yc.yw);vec4 o=(c+vec4(xc.yw,yc.yw)/s)*ts;float sx=s.x/(s.x+s.y),sy=s.z/(s.z+s.w); // a smooth curve through the samples, from four blended lookups
@@ -150,11 +152,19 @@ void main(){
   float hiE=smoothstep(7.,11.,po),hiE2=smoothstep(10.,14.,po);
   if(uReal>0.5){
    vec2 uv=eqUV(p);vec3 day=texture2D(uMapA,uv).rgb;vec3 aux=texture2D(uMapC,uv).rgb;
+   // close up: NASA's Blue Marble at 500 m and NOAA's relief (ETOPO 2022), in tiles around the camera (14b-terrain.js)
+   float eW=0.,eh=0.;
+   if(uColRect.w>0.5){vec2 qc=vec2(mod(atan(-p.z,p.x)-uColRect.x,6.2831853),uColRect.y-asin(clamp(p.y,-1.,1.)))/uColRect.z;
+    if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){vec2 e=min(qc,1.-qc);day=mix(day,texture2D(uCol,qc).rgb,smoothstep(0.,0.07,min(e.x,e.y)));}}
+   if(uElvRect.w>0.5){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
+    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=min(q,1.-q);eW=smoothstep(0.,0.07,min(e.x,e.y));eh=cl_elv(q);}}
    float lat=abs(p.y);
    // coastline: the real water mask, sharpened with fine detail once the map itself runs out of resolution
    float cn=(cl_fbm(p*90.+uSeed,clamp(OC(90.),0.,7.))-0.5)+(cl_fbm(p*800.+uSeed*3.,clamp(OC(800.),0.,6.))-0.5)*0.5;
    float wat=aux.g+cn*0.35*smoothstep(8.,10.5,po);float ew=mix(0.3,0.03,smoothstep(7.5,10.5,po));
    float land=1.-smoothstep(0.5-ew,0.5+ew,wat);
+   // the measured coastline where the relief tiles are: above sea level is land, unless the map says open water or a lake
+   if(eW>0.)land=mix(land,smoothstep(-0.003,0.003,eh)*(1.-smoothstep(0.7,0.95,aux.g)),eW);
    float el=aux.r;
    float rg=1.0-abs(cl_fbm(p*40.0+uSeed*2.3,clamp(OC(40.),0.,9.))*2.0-1.0);
    float mtn=pow(rg,3.)*smoothstep(0.05,0.3,el);
@@ -167,6 +177,7 @@ void main(){
    float surf=(1.-land)*smoothstep(0.5+ew*2.5,0.5+ew,wat)*(0.55+0.45*sin(dot(p,vec3(4000.,900.,3000.))-uTime*2.))*hiE2;col=mix(col,vec3(0.9,0.95,0.97),surf*0.5*(1.-ice));
    float elW=1.-smoothstep(8.8,10.3,po);float hills=cl_fbm(p*300.+uSeed*2.,clamp(OC(300.),0.,7.))-0.5;
    hb=land*(el*0.45*elW+(mtn*0.12+hills*0.03)*(0.35+el*1.6)*hiE+(tex-0.5)*0.012*hiE)+ice*0.004;
+   if(eW>0.)hb=mix(hb,land*(max(eh,0.)/6371./uBump+(mtn*0.12+hills*0.03)*0.2*hiE+(tex-0.5)*0.012*hiE)+ice*0.004,eW); // measured heights, true scale
    spec=(1.-land)*(1.-ice);
    hb+=spec*(cl_fbm(p*4000.+vec3(uTime*0.02,0.,0.),clamp(OC(4000.),0.,3.))-0.5)*0.0012;
    hb+=spec*(sin(dot(p,vec3(1800.,300.,900.))+uTime*0.6+cl_fbm(p*300.,3.)*6.)*0.0004+sin(dot(p,vec3(-700.,1500.,2600.))+uTime*0.9)*0.00025)*smoothstep(9.5,12.5,po);
@@ -514,7 +525,7 @@ function planetMaterial(s,sky,Rkm){
     uColA:{value:C3(s.A||[.5,.5,.5])},uColB:{value:C3(s.B||[.3,.3,.3])},uColC:{value:C3(s.C||[.7,.7,.7])},uColD:{value:C3(s.D||[.2,.2,.2])},
     uRim:{value:C3(s.rim||[0,0,0])},uStormCol:{value:C3(s.stormCol||[0,0,0])},
     uP1:{value:new THREE.Vector4(...(s.P1||[0,0,0,0]))},uP2:{value:new THREE.Vector4(...(s.P2||[0,0,0,0]))},uStorm:{value:new THREE.Vector4(...(s.storm||[0,0,0,0]))},
-    uMapA:{value:null},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uElvB:{value:0},uElv:{value:null},uElvRect:{value:new THREE.Vector4(0,0,1,0)},uElvK:{value:new THREE.Vector2(1/Math.max(Rkm||1,1),1/1080)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
+    uMapA:{value:null},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uElvB:{value:0},uElv:{value:null},uElvRect:{value:new THREE.Vector4(0,0,1,0)},uCol:{value:null},uColRect:{value:new THREE.Vector4(0,0,1,0)},uElvK:{value:new THREE.Vector2(1/Math.max(Rkm||1,1),1/1080)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
 }
 function cloudMaterial(seed,cover,op,sky,Rkm){
   return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,defines:{...SKY_DEF},transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{

@@ -189,7 +189,7 @@ Filling the bucket: the GitHub workflow "Terrain tiles" (`.github/workflows/terr
 
 Mars works the same way: `tools/tiles/mars_elev.py` cuts the USGS Astrogeology MOLA 463 m mosaic (46080 x 23040, 2 GB) into seven levels, 2 to 128 samples per degree, with the same encoding. All Mars levels (about 10,900 tiles) are objects in the R2 bucket under `mars/elev/`; until they are uploaded Mars keeps its small built-in height map (`public/tex/mars_elev.png`). The workflow asks which world to build: mars, moon or both.
 
-Earth has no tiles yet.
+Earth has two layers: relief from NOAA's ETOPO 2022 (30 arc-second ice-surface model, land and sea floor; `tools/tiles/earth_elev.py`, levels 0 to 6, metres + 20000 in 16 bits) and colour from NASA's Blue Marble Next Generation, July, 500 m (`tools/tiles/earth_color.py`, JPEG, levels 1 to 7). Both live in the R2 bucket under `earth/elev/` and `earth/col/`. Near the ground the colour tiles replace the built-in day map, the relief shades the land at true scale and sharpens the coastline.
 
 ## Atmospheres
 
