@@ -93,15 +93,15 @@ async function route(request, env, ctx) {
   return env.ASSETS.fetch(request);
 }
 
-// Terrain tiles: /tiles/<body>/<kind>/<level>/<row>/<col>.png. The shallow levels are files in public/tiles/ and never reach this
+// Terrain tiles: /tiles/<body>/<kind>/<level>/<row>/<col>.png (heights) or .jpg (colour). The shallow levels are files in public/tiles/ and never reach this
 // function; deeper levels are objects of the same name (without "tiles/") in the R2 bucket. A tile never changes once written.
 async function tile(request, env, p) {
-  const m = /^\/tiles\/([a-z]{2,12}\/[a-z]{2,12}\/\d\/\d{1,3}\/\d{1,3}\.png)$/.exec(p);
+  const m = /^\/tiles\/([a-z]{2,12}\/[a-z]{2,12}\/\d\/\d{1,3}\/\d{1,3}\.(png|jpg))$/.exec(p);
   if (!m || !env.TILES) return text('not found', 404);
   const obj = await env.TILES.get(m[1]);
   if (!obj) return text('not found', 404);
   return secure(new Response(request.method === 'HEAD' ? null : obj.body, { headers: {
-    'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'ETag': obj.httpEtag } }));
+    'Content-Type': m[2] === 'jpg' ? 'image/jpeg' : 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'ETag': obj.httpEtag } }));
 }
 
 async function earthToday(env) {
