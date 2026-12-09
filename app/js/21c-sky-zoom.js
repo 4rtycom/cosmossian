@@ -26,7 +26,10 @@ const HPX=(()=>{
       if(z>=0){f=ntt;ix=ns-jm-1;iy=ns-jp-1;}else{f=ntt+8;ix=jp;iy=jm;}}
     return xyf2nest(order,ix,iy,f);}
   return {nest2xyf,xyf2nest,xyf2loc,ang2nest};})();
-const SKZ={op:0,cov:0,tiles:new Map(),q:[],busy:0,dead:new Set(),said:false,R:0,group:null,tick:0};
+// Pan-STARRS saturates in the brightest nebula cores (the Trapezium in Orion comes out as red and black blocks): there 2MASS is used
+const SKZ_BRIGHT=[[83.82,-5.39,0.3]].map(([ra,de,r])=>[Math.sin(de*DEG),ra*DEG,de*DEG,Math.cos(r*DEG)]);
+function skzBright(z,phi){const de=Math.asin(z);return SKZ_BRIGHT.some(([,ra,d0,c])=>Math.sin(d0)*z+Math.cos(d0)*Math.cos(de)*Math.cos(phi-ra)>c);}
+const SKZ={south:Math.sin(-30.5*DEG),lastFov:0,op:0,cov:0,tiles:new Map(),q:[],busy:0,dead:new Set(),said:false,R:0,group:null,tick:0};
 function skzMesh(k,ix,iy,f,tex){const G=Math.max(2,Math.min(12,1<<Math.max(1,5-k))),ns=Math.pow(2,k),R=SKY.R*0.996;
   const pos=new Float32Array((G+1)*(G+1)*3),uv=new Float32Array((G+1)*(G+1)*2),idx=[];
   for(let a=0;a<=G;a++)for(let b=0;b<=G;b++){const[z,phi]=HPX.xyf2loc((ix+a/G)/ns,(iy+b/G)/ns,f),r=Math.sqrt(Math.max(0,1-z*z)),i=a*(G+1)+b;
@@ -52,7 +55,7 @@ function skzPump(){while(SKZ.busy<6&&SKZ.q.length){const t=SKZ.q.shift();if(!SKZ
   new THREE.TextureLoader().load('/hips/'+t.s+'/Norder'+t.k+'/Dir'+Math.floor(t.n/10000)*10000+'/Npix'+t.n+'.jpg',tex=>{SKZ.busy--;
       tex.flipY=false;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
       if(SKZ.tiles.get(t.key)!==t){tex.dispose();skzPump();return;}
-      const[x,y,f]=HPX.nest2xyf(t.k,t.n);t.mesh=skzMesh(t.k,x,y,f,tex);t.mesh.visible=false;SKZ.group.add(t.mesh);t.state=2;skzPump();},undefined,
+      const[x,y,f]=HPX.nest2xyf(t.k,t.n);t.mesh=skzMesh(t.k,x,y,f,tex);if(t.s==='2mass')t.mesh.renderOrder+=0.03;t.mesh.visible=false;SKZ.group.add(t.mesh);t.state=2;skzPump();},undefined,
     ()=>{SKZ.busy--;SKZ.tiles.delete(t.key);SKZ.dead.add(t.key);
       // outside Pan-STARRS's sky (south of declination -30): the same patch from 2MASS, which goes to order 9
       if(t.s==='ps1'){const[x,y,f]=HPX.nest2xyf(t.k,t.n),[z,phi]=HPX.xyf2loc((x+.5)/Math.pow(2,t.k),(y+.5)/Math.pow(2,t.k),f),k2=Math.min(t.k,9);skzLoad('2mass',k2,HPX.ang2nest(k2,z,phi));}
@@ -66,17 +69,19 @@ function skyZoomTick(day){
   if(!SKZ.group){if(!want)return 0;SKZ.group=new THREE.Group();realSky.add(SKZ.group);}
   if(!want&&SKZ.op<0.002){SKZ.op=0;SKZ.group.visible=false;return 0;}SKZ.group.visible=true;
   const H=(renderer.domElement.height||innerHeight),K=clamp(Math.ceil(Math.log2(58.63*H/(512*camera.fov))),3,11),now=performance.now();
+  // tiles are only asked for once the zoom has settled, not for every step the view passes through on its way in
+  const steady=Math.abs(camera.fov/(SKZ.lastFov||camera.fov)-1)<0.004;SKZ.lastFov=camera.fov;
   const show=new Set();let got=0,tot=0;_skzQ.copy(realSky.quaternion).invert();
   if(want)for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){
     _skzV.set(i/3-1,j/3-1,0.5).unproject(camera).sub(camera.position).normalize().applyQuaternion(_skzQ);
     const z=clamp(_skzV.y,-1,1),phi=Math.atan2(-_skzV.z,_skzV.x);let hit=false;
     for(let k=K;k>=3;k--){const n=HPX.ang2nest(k,z,phi);
       for(const s of['ps1','2mass']){if(s==='2mass'&&k>9)continue;const t=SKZ.tiles.get(s+'/'+k+'/'+n);if(t){t.used=now;show.add(t);if(t.state===2)hit=true;}}
-      if(k===K||k===Math.max(3,K-2))skzLoad(SKZ.dead.has('ps1/'+k+'/'+n)?'2mass':'ps1',SKZ.dead.has('ps1/'+k+'/'+n)?Math.min(k,9):k,SKZ.dead.has('ps1/'+k+'/'+n)?HPX.ang2nest(Math.min(k,9),z,phi):n);}
+      if(steady&&(k===K||k===Math.max(3,K-2))){const two=z<SKZ.south||SKZ.dead.has('ps1/'+k+'/'+n)||skzBright(z,phi);skzLoad(two?'2mass':'ps1',two?Math.min(k,9):k,two?HPX.ang2nest(Math.min(k,9),z,phi):n);}}
     tot++;if(hit)got++;}
   SKZ.cov+=((tot?got/tot:SKZ.cov)-SKZ.cov)*0.1;tgt*=SKZ.cov;SKZ.op+=(tgt-SKZ.op)*0.08;
   if(want&&SKZ.op>0.3&&!SKZ.said){SKZ.said=true;toast('Real sky photographs: Pan-STARRS1 (north of declination -30°) and 2MASS (CDS Strasbourg)',3600);}
   SKZ.tiles.forEach(t=>{if(!t.mesh)return;const v=show.has(t);t.mesh.visible=v;if(v)t.mesh.material.uniforms.uOp.value=SKZ.op;});
-  // keep at most 160 tiles: the ones longest out of view go first
-  if(SKZ.tiles.size>160&&++SKZ.tick%30===0){const a=[...SKZ.tiles.values()].filter(t=>t.state===2&&!show.has(t)).sort((p,q)=>p.used-q.used);a.slice(0,SKZ.tiles.size-140).forEach(skzFree);}
+  // keep at most 100 tiles (about 1.4 MB of graphics memory each): the ones longest out of view go first
+  if(SKZ.tiles.size>100&&++SKZ.tick%30===0){const a=[...SKZ.tiles.values()].filter(t=>t.state===2&&!show.has(t)).sort((p,q)=>p.used-q.used);a.slice(0,SKZ.tiles.size-80).forEach(skzFree);}
   return SKZ.op;}
