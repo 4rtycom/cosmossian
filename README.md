@@ -187,7 +187,9 @@ Where tiles live:
 
 Filling the bucket: the GitHub workflow "Terrain tiles" (`.github/workflows/terrain-tiles.yml`, run by hand) downloads the source map, cuts the tiles and uploads them. It needs the repository secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` from an R2 API token with Object Read & Write on the bucket.
 
-Only the Moon so far: the elevation sources for Earth and Mars were not reachable when this was built.
+Mars works the same way: `tools/tiles/mars_elev.py` cuts the USGS Astrogeology MOLA 463 m mosaic (46080 x 23040, 2 GB) into seven levels, 2 to 128 samples per degree, with the same encoding. All Mars levels (about 10,900 tiles) are objects in the R2 bucket under `mars/elev/`; until they are uploaded Mars keeps its small built-in height map (`public/tex/mars_elev.png`). The workflow asks which world to build: mars, moon or both.
+
+Earth has no tiles yet.
 
 ## Atmospheres
 

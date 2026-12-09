@@ -259,7 +259,7 @@ void main(){
   float cap=smoothstep(0.95,0.975,abs(p.y)+(base-0.5)*0.06)*uP1.w*(uReal>1.5?0.:1.);
   col=mix(col,vec3(0.95,0.95,0.97),cap);
   float hreal=elv*0.75+(base-0.5)*0.04,ew=0.;
-  if(uElvRect.w>0.5&&uReal>1.5&&uReal<2.5){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
+  if(uElvRect.w>0.5&&uReal>1.5&&(uReal<2.5||uElvB>0.)){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=min(q,1.-q);ew=smoothstep(0.,0.07,min(e.x,e.y));
     ew*=smoothstep(2.6,1.3,max(length(dFdx(q)),length(dFdy(q)))/uElvK.y); // where a pixel covers several samples (toward the horizon) the coarse map takes over
     if(ew>0.){float h0=cl_elv(q)*uElvK.x;hreal=mix(hreal,h0/uBump,ew);

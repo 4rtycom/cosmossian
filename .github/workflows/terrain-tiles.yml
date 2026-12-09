@@ -1,13 +1,21 @@
-# Builds the Moon's elevation tiles from NASA's map and puts them in the R2 bucket "cosmossian-tiles".
-# Run it by hand: GitHub > Actions > Terrain tiles > Run workflow. It needs two repository secrets, R2_ACCESS_KEY_ID and
+# Builds the elevation tiles of the Moon (NASA's LRO map) and Mars (MOLA, USGS 463 m mosaic) and puts them in the R2 bucket
+# "cosmossian-tiles". Run it by hand: GitHub > Actions > Terrain tiles > Run workflow, and choose the world. It needs two repository secrets, R2_ACCESS_KEY_ID and
 # R2_SECRET_ACCESS_KEY, from an R2 API token with "Object Read & Write" on that bucket (README, "Terrain tiles").
 # Running it again is safe: tiles that are already there and unchanged are skipped.
 name: Terrain tiles
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      world:
+        description: Which world
+        type: choice
+        options: [mars, moon, both]
+        default: mars
 permissions:
   contents: read
 jobs:
   moon-elevation:
+    if: inputs.world == 'moon' || inputs.world == 'both'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -35,3 +43,32 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
         run: aws s3 ls s3://cosmossian-tiles/moon/elev/ --recursive --summarize --endpoint-url https://3d02ed85d24a63b7d5f6ed0b22d78115.r2.cloudflarestorage.com | tail -2
+  mars-elevation:
+    if: inputs.world == 'mars' || inputs.world == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install numpy opencv-python-headless rasterio
+      - name: Download the elevation map (2 GB, USGS Astrogeology)
+        run: curl -fL --retry 3 -o mola.tif https://planetarymaps.usgs.gov/mosaic/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif
+      - name: Cut it into tiles
+        run: python3 tools/tiles/mars_elev.py mola.tif out/mars/elev 6 && rm mola.tif
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: >
+          aws s3 sync out/ s3://cosmossian-tiles/
+          --endpoint-url https://3d02ed85d24a63b7d5f6ed0b22d78115.r2.cloudflarestorage.com
+          --content-type image/png --cache-control "public, max-age=31536000, immutable" --size-only --only-show-errors
+      - name: Count
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: aws s3 ls s3://cosmossian-tiles/mars/elev/ --recursive --summarize --endpoint-url https://3d02ed85d24a63b7d5f6ed0b22d78115.r2.cloudflarestorage.com | tail -2
