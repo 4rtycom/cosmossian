@@ -254,7 +254,11 @@ void main(){
   float valid=0.;
   col=mix(uColA,uColC,smoothstep(0.35,0.7,base));
   col=mix(col,uColB,maria);
-  if(uReal>1.5){vec2 uv=eqUV(p);vec3 alb=texture2D(uMapA,uv).rgb;float lum=dot(alb,vec3(.3,.5,.2));
+  if(uReal>1.5){vec2 uv=eqUV(p);vec3 alb=texture2D(uMapA,uv).rgb;
+    // close up: a sharper photograph in tiles around the camera (Mars: Viking colour mosaic, 232 m; 14b-terrain.js)
+    if(uColRect.w>0.5){vec2 qc=vec2(mod(atan(-p.z,p.x)-uColRect.x,6.2831853),uColRect.y-asin(clamp(p.y,-1.,1.)))/uColRect.z;
+     if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){vec2 e=min(qc,1.-qc);alb=mix(alb,texture2D(uCol,qc).rgb,smoothstep(0.,0.07,min(e.x,e.y)));}}
+    float lum=dot(alb,vec3(.3,.5,.2));
     valid=1.;if(uGap.x>0.)valid*=smoothstep(uGap.x,uGap.x*3.,lum);if(uGap.y>0.)valid*=1.-smoothstep(uGap.y,min(uGap.y+0.06,1.),lum);
     if(uReal<2.5){elv=texture2D(uMapB,uv).r*(1.-smoothstep(7.5,9.,po));col=alb*1.12;}else{col=mix(col,alb*uTint,valid);if(uElvB>0.)elv=texture2D(uMapB,uv).r*uElvB*(1.-smoothstep(7.5,9.,po));}
     maria*=1.-valid;
