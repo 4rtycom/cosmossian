@@ -26,28 +26,30 @@ const HPX=(()=>{
       if(z>=0){f=ntt;ix=ns-jm-1;iy=ns-jp-1;}else{f=ntt+8;ix=jp;iy=jm;}}
     return xyf2nest(order,ix,iy,f);}
   return {nest2xyf,xyf2nest,xyf2loc,ang2nest};})();
-// Pan-STARRS saturates in the brightest nebula cores (the Trapezium in Orion comes out as red and black blocks): there 2MASS is used
-const SKZ_BRIGHT=[[83.82,-5.39,0.3]].map(([ra,de,r])=>[Math.sin(de*DEG),ra*DEG,de*DEG,Math.cos(r*DEG)]);
+// Pan-STARRS saturates in the brightest nebula cores (the Trapezium in Orion comes out as red and black blocks): there the 2MASS photo
+// is laid over it, fully inside 0.28 degrees and fading out by 0.42, so no tile edges show
+const SKZ_BRIGHT=[[83.82,-5.39,0.42]].map(([ra,de,r])=>[Math.sin(de*DEG),ra*DEG,de*DEG,Math.cos(r*DEG)]);
+const SKZ_MASK={c:new V3().copy(catDir(83.82,-5.39)).normalize(),cin:Math.cos(0.28*DEG),cout:Math.cos(0.42*DEG)};
 function skzBright(z,phi){const de=Math.asin(z);return SKZ_BRIGHT.some(([,ra,d0,c])=>Math.sin(d0)*z+Math.cos(d0)*Math.cos(de)*Math.cos(phi-ra)>c);}
-const SKZ={south:Math.sin(-30.5*DEG),lastFov:0,op:0,cov:0,tiles:new Map(),q:[],busy:0,dead:new Set(),said:false,R:0,group:null,tick:0};
-function skzMesh(k,ix,iy,f,tex){const G=Math.max(2,Math.min(12,1<<Math.max(1,5-k))),ns=Math.pow(2,k),R=SKY.R*0.996;
+const SKZ={masked:new Set(),south:Math.sin(-30.5*DEG),lastFov:0,op:0,cov:0,tiles:new Map(),q:[],busy:0,dead:new Set(),said:false,R:0,group:null,tick:0};
+function skzMesh(k,ix,iy,f,tex,mask){const G=Math.max(2,Math.min(12,1<<Math.max(1,5-k))),ns=Math.pow(2,k),R=SKY.R*0.996;
   const pos=new Float32Array((G+1)*(G+1)*3),uv=new Float32Array((G+1)*(G+1)*2),idx=[];
   for(let a=0;a<=G;a++)for(let b=0;b<=G;b++){const[z,phi]=HPX.xyf2loc((ix+a/G)/ns,(iy+b/G)/ns,f),r=Math.sqrt(Math.max(0,1-z*z)),i=a*(G+1)+b;
     pos[i*3]=r*Math.cos(phi)*R;pos[i*3+1]=z*R;pos[i*3+2]=-r*Math.sin(phi)*R;uv[i*2]=b/G;uv[i*2+1]=a/G;}
   for(let a=0;a<G;a++)for(let b=0;b<G;b++){const i=a*(G+1)+b;idx.push(i,i+1,i+G+1,i+1,i+G+2,i+G+1);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
-  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{tM:{value:tex},uOp:{value:0}},
-    vertexShader:`varying vec2 vUv;
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{tM:{value:tex},uOp:{value:0},uMask:{value:mask?1:0},uC:{value:SKZ_MASK.c},uIn:{value:SKZ_MASK.cin},uOut:{value:SKZ_MASK.cout}},
+    vertexShader:`varying vec2 vUv;varying vec3 vD;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+void main(){vUv=uv;vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 #include <logdepthbuf_vertex>
 }`,
-    fragmentShader:`uniform sampler2D tM;uniform float uOp;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D tM;uniform float uOp,uMask,uIn,uOut;uniform vec3 uC;varying vec2 vUv;varying vec3 vD;
 #include <logdepthbuf_pars_fragment>
 void main(){
 #include <logdepthbuf_fragment>
-vec3 c=texture2D(tM,vUv).rgb;c=max(c-0.02,0.)*1.06;gl_FragColor=vec4(c,uOp);}`});
+vec3 c=texture2D(tM,vUv).rgb;c=max(c-0.02,0.)*1.06;float a=uMask>.5?smoothstep(uOut,uIn,dot(normalize(vD),uC)):1.;gl_FragColor=vec4(c,uOp*a);}`});
   m.extensions={fragDepth:true};const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.layers.set(1);me.renderOrder=-4+k*0.02;return me;}
 function skzLoad(s,k,n){const key=s+'/'+k+'/'+n;if(SKZ.tiles.has(key)||SKZ.dead.has(key))return;
   const t={key,s,k,n,state:1,mesh:null,used:performance.now()};SKZ.tiles.set(key,t);SKZ.q.push(t);skzPump();}
@@ -55,7 +57,7 @@ function skzPump(){while(SKZ.busy<6&&SKZ.q.length){const t=SKZ.q.shift();if(!SKZ
   new THREE.TextureLoader().load('/hips/'+t.s+'/Norder'+t.k+'/Dir'+Math.floor(t.n/10000)*10000+'/Npix'+t.n+'.jpg',tex=>{SKZ.busy--;
       tex.flipY=false;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
       if(SKZ.tiles.get(t.key)!==t){tex.dispose();skzPump();return;}
-      const[x,y,f]=HPX.nest2xyf(t.k,t.n);t.mesh=skzMesh(t.k,x,y,f,tex);if(t.s==='2mass')t.mesh.renderOrder+=0.03;t.mesh.visible=false;SKZ.group.add(t.mesh);t.state=2;skzPump();},undefined,
+      const[x,y,f]=HPX.nest2xyf(t.k,t.n);t.mesh=skzMesh(t.k,x,y,f,tex,SKZ.masked.has(t.key));if(t.s==='2mass')t.mesh.renderOrder+=1;t.mesh.visible=false;SKZ.group.add(t.mesh);t.state=2;skzPump();},undefined,
     ()=>{SKZ.busy--;SKZ.tiles.delete(t.key);SKZ.dead.add(t.key);
       // outside Pan-STARRS's sky (south of declination -30): the same patch from 2MASS, which goes to order 9
       if(t.s==='ps1'){const[x,y,f]=HPX.nest2xyf(t.k,t.n),[z,phi]=HPX.xyf2loc((x+.5)/Math.pow(2,t.k),(y+.5)/Math.pow(2,t.k),f),k2=Math.min(t.k,9);skzLoad('2mass',k2,HPX.ang2nest(k2,z,phi));}
@@ -77,7 +79,8 @@ function skyZoomTick(day){
     const z=clamp(_skzV.y,-1,1),phi=Math.atan2(-_skzV.z,_skzV.x);let hit=false;
     for(let k=K;k>=3;k--){const n=HPX.ang2nest(k,z,phi);
       for(const s of['ps1','2mass']){if(s==='2mass'&&k>9)continue;const t=SKZ.tiles.get(s+'/'+k+'/'+n);if(t){t.used=now;show.add(t);if(t.state===2)hit=true;}}
-      if(steady&&(k===K||k===Math.max(3,K-2))){const two=z<SKZ.south||SKZ.dead.has('ps1/'+k+'/'+n)||skzBright(z,phi);skzLoad(two?'2mass':'ps1',two?Math.min(k,9):k,two?HPX.ang2nest(Math.min(k,9),z,phi):n);}}
+      if(steady&&(k===K||k===Math.max(3,K-2))){const two=z<SKZ.south||SKZ.dead.has('ps1/'+k+'/'+n);skzLoad(two?'2mass':'ps1',two?Math.min(k,9):k,two?HPX.ang2nest(Math.min(k,9),z,phi):n);
+        if(!two&&skzBright(z,phi)){const k2=Math.min(k,9),n2=HPX.ang2nest(k2,z,phi);if(!SKZ.tiles.has('2mass/'+k2+'/'+n2))SKZ.masked.add('2mass/'+k2+'/'+n2);skzLoad('2mass',k2,n2);}}}
     tot++;if(hit)got++;}
   SKZ.cov+=((tot?got/tot:SKZ.cov)-SKZ.cov)*0.1;tgt*=SKZ.cov;SKZ.op+=(tgt-SKZ.op)*0.08;
   if(want&&SKZ.op>0.3&&!SKZ.said){SKZ.said=true;toast('Real sky photographs: Pan-STARRS1 (north of declination -30°) and 2MASS (CDS Strasbourg)',3600);}
