@@ -25,6 +25,7 @@ const _zr=new V3(),_zn=new THREE.Vector2();
 function zoomBy(f,amt,pt){
   // zoom buttons and keys still head for a selected planet
   if(f<1&&!CK.on&&(tier==='solar'||tier==='exo')&&selected&&selected.type==='body'&&!pt){const b=bodies[selected.key];if(b&&b.kind!=='star'&&b!==C.focus&&b.sys===active&&!C.flight){flyToBody(b);return;}}
+  if(beyondZoom(f))return;
   let g=C.gAlt*f;
   if(g>C.maxAlt){g=C.maxAlt;if(f>1)edgePush('out',amt);}
   else if(g<C.minAlt){g=C.minAlt;if(f<1)edgePush('in',amt);}
