@@ -418,10 +418,12 @@ void main(){
    float Tw=uTime*0.05,f0=fract(Tw),f1=fract(Tw+0.5);
    float cm=mix(texture2D(uMapC,uv0-wind*(f0-0.5)).b,texture2D(uMapC,uv0-wind*(f1-0.5)).b,abs(2.*f0-1.));
    // closer than the cloud map can resolve: smooth away its pixel blocks and rebuild the structure with generated cloud detail
-   float magc=smoothstep(6.6,8.6,po);
-   if(magc>0.001){vec2 tx=vec2(1./4096.,1./2048.);float sb=cm;
-     for(int k=0;k<8;k++){float an=float(k)*0.7854;vec2 dv=vec2(cos(an),sin(an));sb+=texture2D(uMapC,uv0+dv*tx*6.).b+texture2D(uMapC,uv0+dv*tx*3.).b;}
-     cm=mix(cm,sb/17.,magc);}
+   // today's satellite clouds come in at about 2,000 pixels round the world, coarser than the map, so the smoothing starts from a
+   // few thousand km up (it began much closer, and the clouds showed as blocks)
+   float magc=smoothstep(5.0,7.0,po);
+   if(magc>0.001){vec2 tx=vec2(1./2048.,1./1024.);float sb=cm*2.;
+     for(int k=0;k<8;k++){float an=float(k)*0.7854+0.39;vec2 dv=vec2(cos(an),sin(an));sb+=texture2D(uMapC,uv0+dv*tx*0.9).b*1.5+texture2D(uMapC,uv0+dv*tx*2.).b;}
+     cm=mix(cm,sb/22.,magc);}
    float det=cl_fbm(q*60.+w*3.,clamp(OC(60.),0.,7.))-0.5;float det2=cl_fbm(q*16.+w*2.+3.,clamp(OC(16.),0.,6.))-0.5;
    float cr2=cm+(det*0.3*smoothstep(7.5,10.,po)+det2*0.34*magc)*smoothstep(0.03,0.4,cm);
    a=smoothstep(0.10,0.72,cr2)*min(uOpacity*1.25,1.);}
@@ -448,7 +450,7 @@ void main(){
  float ns=cl_fbm((q+L*0.02)*4.0+w*1.6+uSeed,clamp(OC(4.),2.,6.));float sh=smoothstep(cover,cover+0.25,ns);
  if(uReal>0.5)sh=smoothstep(0.2,0.8,texture2D(uMapC,eqUV(normalize(p+L*0.02))).b)*0.8;
  c*=1.0-0.4*sh*lit;
- c=mix(c,c*vec3(1.0,0.68,0.48),smoothstep(0.3,0.0,ndl)*lit);
+ if(uSkyP.w<0.5)c=mix(c,c*vec3(1.0,0.68,0.48),smoothstep(0.3,0.0,ndl)*lit); // with the real atmosphere below, the sunlight through it already reddens the clouds: twice made them beige
  float cr=length(uCamObj);if(cr<1.0)c*=0.5+0.2*lit;
  a*=smoothstep(0.0002,0.0012,abs(cr-1.0));
  {vec3 ec=cl_sunC(p);float ecl=(ec.r+ec.g+ec.b)/3.;c*=ecl;
