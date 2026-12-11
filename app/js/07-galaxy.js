@@ -226,7 +226,7 @@ gl_FragColor=vec4(col,1.);}`});
   arms.forEach(A=>{const r=400,th=Math.log(r/r0)/b+A.off;const o=new THREE.Object3D();o.position.set(r*Math.cos(th),0,r*Math.sin(th));galaxy.add(o);GAL.rotItems.push({o,b:o.position.clone()});addLabel(A.n,o,'gal',inMW);});
   {const r=262,th=Math.log(r/r0)/b+spurOff+0.12;const o=new THREE.Object3D();o.position.set(r*Math.cos(th),0,r*Math.sin(th));galaxy.add(o);GAL.rotItems.push({o,b:o.position.clone()});addLabel('Orion Spur',o,'gal',inMW);}
   const toGC=sunPos.clone().negate().normalize(),tg=new V3(Math.sin(a0),0,-Math.cos(a0));GAL.objPick=[];GAL.objs={};
-  const galPos=(l,bb,ly)=>{l*=DEG;bb*=DEG;return toGC.clone().multiplyScalar(Math.cos(bb)*Math.cos(l)).addScaledVector(tg,Math.cos(bb)*Math.sin(l)).add(new V3(0,Math.sin(bb),0)).multiplyScalar(ly/100).add(sunPos);};
+  const galPos=(l,bb,ly)=>{l*=DEG;bb*=DEG;return toGC.clone().multiplyScalar(Math.cos(bb)*Math.cos(l)).addScaledVector(tg,Math.cos(bb)*Math.sin(l)).add(new V3(0,Math.sin(bb),0)).multiplyScalar(ly/100).add(sunPos);};GAL.galPos=galPos;GAL.gcDir=(l,bb)=>galPos(l,bb,100).sub(sunPos).normalize();
   const outerTh=Math.log(437/r0)/b+arms[3].off;
   [['Galactic bar · ~27,000 ly long',new V3(Math.cos(barAng)*125,0,Math.sin(barAng)*125),1],
    ['Boxy / peanut bulge',new V3(0,34,0),0],

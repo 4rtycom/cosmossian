@@ -38,11 +38,11 @@ void main(){
 vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;gl_FragColor=vec4(vC*(1.-r)*(1.-r),1.);}`});
     m.extensions={fragDepth:true};const p=new THREE.Points(g,m);p.frustumCulled=false;p.visible=false;p.renderOrder=-2;scene.add(p);BEY.layers.push(p);}
   // our horizon seen from far away: a small glow where the observable Universe sits
-  const gm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uA:{value:0},uPR:{value:1}},
-    vertexShader:`uniform float uA,uPR;
+  const gm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uA:{value:0},uPR:{value:1},uSz:{value:26}},
+    vertexShader:`uniform float uA,uPR,uSz;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=uA>0.002?26.*uPR:0.;
+void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=uA>0.002?uSz*uPR:0.;
 #include <logdepthbuf_vertex>
 }`,
     fragmentShader:`uniform float uA;
@@ -76,7 +76,9 @@ function beyondTick(dt){
     // copy j is a cube 6 x 10^j horizon radii across, centred on us
     L.scale.setScalar(3*BEY.R0*Math.pow(10,x));u.uA.value=a*0.8;u.uPR.value=pr;
     u.uSphere.value=j===0?1:0;u.uHole.value=j>0?smoothstep(-0.7,0.15,x-1):0;});
-  const ga=smoothstep(0.9,2.2,k);BEY.glow.visible=ga>0.003;BEY.glow.material.uniforms.uA.value=ga;BEY.glow.material.uniforms.uPR.value=pr;
+  // the glow first marks where our Universe went, then shrinks with it until it is one dot among all the others
+  const shr=smoothstep(2.2,4.5,k),ga=smoothstep(0.9,2.2,k)*(1-0.55*shr);BEY.glow.visible=ga>0.003;const gu=BEY.glow.material.uniforms;
+  gu.uA.value=ga;gu.uPR.value=pr;gu.uSz.value=26-23*shr;
   BEY.on=k>0.15;
   // the header says where you are
   const hk=Math.round(k*20)/20;if(hk!==BEY.hudK){BEY.hudK=hk;
