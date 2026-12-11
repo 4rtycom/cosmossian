@@ -173,14 +173,14 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
   float a0=rd.z!=0.?(-zr-ro.z)/rd.z:-1e9,a1=rd.z!=0.?(zr-ro.z)/rd.z:1e9;float t0=max(min(a0,a1),0.),t1=max(a0,a1);
   if(abs(rd.z)<1e-5){t0=abs(ro.z)<zr?0.:1.;t1=abs(ro.z)<zr?6.:0.;}
   t1=min(t1,t0+5.);float tm=uTime*0.018;vec4 tL=vec4(dot(uL0.xyz-ro,rd),dot(uL1.xyz-ro,rd),dot(uL2.xyz-ro,rd),dot(uL3.xyz-ro,rd)),TL=vec4(1.);
-  if(t1>t0){float N=uSteps*1.7,dt=(t1-t0)/N;float t=t0+dt*fract(cl_h(vec3(gl_FragCoord.xy,7.))+uFrame*0.618034);
+  if(t1>t0){float N=uSteps*1.35,dt=(t1-t0)/N;float t=t0+dt*fract(cl_h(vec3(gl_FragCoord.xy,7.))+uFrame*0.618034);
    for(int i=0;i<240;i++){if(float(i)>=N||T<0.02)break;vec3 p=ro+rd*t;
     vec2 pj=p.xy*3.1/max(3.1-p.z,0.4);vec2 uvi=pj/(2.*uHalf)+0.5;
-    if(uvi.x>-0.45&&uvi.x<1.45&&uvi.y>-0.45&&uvi.y<1.45){
+    if(uvi.x>-0.3&&uvi.x<1.3&&uvi.y>-0.3&&uvi.y<1.3){
      // the photograph is only a window on a bigger cloud: past its frame the gas runs on, fainter and blurrier, in the colours of
      // the picture's edge, and frays out into the dark, so the nebula sits inside its surroundings instead of floating as a blob
      vec2 ec=(uvi-0.5)*2.;float er=max(length(ec*0.9),max(abs(ec.x),abs(ec.y))*0.86)+0.45*(cl_fbm(vec3(pj*1.4,uSeed+5.),4.)-0.5);
-     float outside=smoothstep(0.85,1.25,er);float edge=smoothstep(1.85,0.7,er)*(1.-0.55*outside);
+     float outside=smoothstep(0.85,1.25,er);float edge=smoothstep(1.6,0.7,er)*(1.-0.55*outside);
      if(edge>0.002){
      vec3 dp=texture2D(uDep,clamp(uvi,0.,1.)).rgb;
      float th=0.04+uHmax*dp.r;float z0=0.1*(cl_fbm(vec3(pj*1.2,uSeed),3.)-0.5)*(0.3+dp.r);float dz=p.z-z0;
@@ -211,7 +211,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
      float ls=uL0.w/(0.004+dot(p-uL0.xyz,p-uL0.xyz))+uL1.w/(0.004+dot(p-uL1.xyz,p-uL1.xyz))+uL2.w/(0.004+dot(p-uL2.xyz,p-uL2.xyz))+uL3.w/(0.004+dot(p-uL3.xyz,p-uL3.xyz));
      float inner=1.-face;col*=1.+0.022*min(ls,18.)*inner;
      // ragged and only half opaque: hard, solid clumps looked like smooth grey holes cut into the cloud
-     float cf=cl_fbm(p*3.3+vec3(uSeed+31.,tm*0.6,0.),4.)+0.16*(cl_fbm(p*13.+vec3(uSeed),3.)-0.5);float clump=smoothstep(0.6,0.8,cf)*inner*clamp(prof*th*3.,0.,1.)*0.7;
+     float cf=cl_fbm(p*3.3+vec3(uSeed+31.,tm*0.6,0.),4.)+0.22*(g-0.5);float clump=smoothstep(0.6,0.8,cf)*inner*clamp(prof*th*3.,0.,1.)*0.7;
      float rim=(smoothstep(0.55,0.6,cf)-smoothstep(0.6,0.66,cf))*inner*clamp(prof*th*3.,0.,1.)*(0.2+0.02*min(ls,20.));
      col=col*(1.-0.75*clump)+cE*rim*1.2;du+=clump*5.;
      acc+=T*col*edge*dt*1.3;T*=exp(-(du*1.6+max(max(cE.r,cE.g),cE.b)*prof*dens*0.5)*edge*dt);}}
