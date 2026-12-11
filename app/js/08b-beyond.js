@@ -10,7 +10,7 @@
    the middle, the next larger one fades in around you, and each copy leaves a hole where the smaller one sits: a zoom that can
    go on forever. At these sizes single galaxies are far below a pixel; each dot stands for a whole region of them. */
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-const BEY={k:0,gk:0,on:false,layers:[],R0:0,hudK:-1,glow:null,lbl:null};
+const BEY={UF:{value:1},faded:false,k:0,gk:0,on:false,layers:[],R0:0,hudK:-1,glow:null,lbl:null};
 (()=>{const DU=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches,N=DU?70000:22000,R=rng(4242);
   const gs=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
   const pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N);
@@ -27,7 +27,7 @@ const BEY={k:0,gk:0,on:false,layers:[],R0:0,hudK:-1,glow:null,lbl:null};
 #include <logdepthbuf_pars_vertex>
 void main(){vec3 p=position;float a=uA;
  float c=max(abs(p.x),max(abs(p.y),abs(p.z)));a*=mix(1.,smoothstep(0.085,0.11,c),uHole);  // where the next smaller copy is drawn
- a*=mix(1.,smoothstep(0.30,0.36,length(p)),uSphere);                                     // our own observable Universe
+ a*=mix(1.,smoothstep(0.31,0.345,length(p))*(1.+2.2*smoothstep(0.75,0.34,length(p))),uSphere); // our observable Universe, and denser right round it                                     // our own observable Universe
  vC=aColor*a;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=a>0.002?aSize*uPR*1.6:0.;
 #include <logdepthbuf_vertex>
 }`,
@@ -49,7 +49,7 @@ void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Po
 #include <logdepthbuf_pars_fragment>
 void main(){
 #include <logdepthbuf_fragment>
-float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=exp(-r*r*9.)+0.35*smoothstep(.62,.5,r)*smoothstep(.36,.5,r);gl_FragColor=vec4(vec3(1.,.82,.6)*c*uA,1.);}`});
+float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=exp(-r*r*5.);gl_FragColor=vec4(vec3(1.,.88,.74)*c*uA,1.);}`});
   gm.extensions={fragDepth:true};const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0],3));
   BEY.glow=new THREE.Points(gg,gm);BEY.glow.frustumCulled=false;BEY.glow.visible=false;scene.add(BEY.glow);
   BEY.R0=ugalScale(46500);
@@ -75,10 +75,19 @@ function beyondTick(dt){
     const a=j<0?0:smoothstep(-0.7,0.15,x)*smoothstep(1.7,0.9,x)*out;L.visible=a>0.003;if(!L.visible)return;
     // copy j is a cube 6 x 10^j horizon radii across, centred on us
     L.scale.setScalar(3*BEY.R0*Math.pow(10,x));u.uA.value=a*0.8;u.uPR.value=pr;
-    u.uSphere.value=j===0?1:0;u.uHole.value=j>0?smoothstep(-0.7,0.15,x-1):0;});
+    u.uSphere.value=j===0?1-smoothstep(0.3,1.2,k):0;u.uHole.value=j>0?smoothstep(-0.7,0.15,x-1):0;});
   // the glow first marks where our Universe went, then shrinks with it until it is one dot among all the others
-  const shr=smoothstep(2.2,4.5,k),ga=smoothstep(0.9,2.2,k)*(1-0.55*shr);BEY.glow.visible=ga>0.003;const gu=BEY.glow.material.uniforms;
-  gu.uA.value=ga;gu.uPR.value=pr;gu.uSz.value=26-23*shr;
+  // our Universe itself shrinks; once it is only a few pixels wide it hands over to one dot of the same size and colour as the rest
+  // fade the whole map of our Universe (every material in it gets one shared brightness factor, added once) so it melts into
+  // the field round it instead of shrinking into a glaring ball; the field then fills the place where it was
+  if(k>0.02&&!BEY.faded){BEY.faded=true;universe.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.userData.bf)return;m.userData.bf=1;const prev=m.onBeforeCompile;
+    m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.uniforms.uBeyF=BEY.UF;const f=sh.fragmentShader,i=f.lastIndexOf('}');sh.fragmentShader='uniform float uBeyF;\n'+f.slice(0,i)+'gl_FragColor*=uBeyF;\n}';};
+    m.customProgramCacheKey=()=>'beyf'+(prev?String(prev).length:0)+m.uuid;m.needsUpdate=true;});});}
+  BEY.UF.value=1-smoothstep(0.2,1.2,k);universe.visible=k<1.25;
+  const ga=smoothstep(0.8,1.3,k);BEY.glow.visible=ga>0.003;const gu=BEY.glow.material.uniforms;
+  gu.uA.value=ga*0.9;gu.uPR.value=pr;gu.uSz.value=3.2;
+  // seen from outside, the coloured skin of the first light fades: our horizon is not a wall, so it should not look like one
+  {const d=camera.position.length()*Math.pow(10,Math.min(k,8))/BEY.R0;cmb.material.uniforms.uOut.value=1-0.92*smoothstep(1.0,1.25,d);}
   BEY.on=k>0.15;
   // the header says where you are
   const hk=Math.round(k*20)/20;if(hk!==BEY.hudK){BEY.hudK=hk;

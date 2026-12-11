@@ -202,7 +202,7 @@ function loadSurvey(){if(SURVEY.state)return;SURVEY.state=1;
   const lo=new THREE.Object3D();lo.position.copy(nodes[5]);universe.add(lo);addLabel('Beyond the surveyed galaxies · illustrative',lo,'ring',()=>tier==='universe','','structures');
 })();
 // CMB shell
-const CMB_FRAG=FRAG_HEAD+`uniform vec3 uCamObj;
+const CMB_FRAG=FRAG_HEAD+`uniform vec3 uCamObj;uniform float uOut;
 void main(){
  #include <logdepthbuf_fragment>
  vec3 p=normalize(vObj);vec3 V=normalize(uCamObj-vObj);
@@ -210,10 +210,10 @@ void main(){
  vec3 c=n<0.45?mix(vec3(.05,.12,.55),vec3(.15,.55,.95),smoothstep(.3,.45,n)):mix(vec3(.95,.8,.3),vec3(.9,.2,.15),smoothstep(.5,.65,n));
  c=mix(c,vec3(.85,.85,.6),smoothstep(.44,.47,n)*(1.-smoothstep(.49,.53,n)));
  float out_=step(1.0,length(uCamObj));
- float f=mix(0.006,0.01+0.16*pow(1.-abs(dot(p,V)),2.5),out_);
+ float f=mix(0.006,(0.01+0.16*pow(1.-abs(dot(p,V)),2.5))*uOut,out_);
  gl_FragColor=vec4(c*f,1.);
 }`;
-const cmb=new THREE.Mesh(new THREE.SphereGeometry(1,128,64),extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CMB_FRAG,side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uCamObj:{value:new V3()}}})));
+const cmb=new THREE.Mesh(new THREE.SphereGeometry(1,128,64),extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CMB_FRAG,side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uCamObj:{value:new V3()},uOut:{value:1}}})));
 cmb.scale.setScalar(ugalScale(46500));universe.add(cmb);
 
 /* ---------- T3 for galaxies other than the Milky Way ---------- */
