@@ -4,6 +4,10 @@
    remnant, reflection nebula). It is a physical model, not a photograph. One unit = the nebula's radius. */
 LOADER.stage('Shaping the nebulae');
 const NEB_FRAG=NOISE+`
+float nsq(float x){return x*x;}
+// a NaN anywhere would spread through the frame history and the blur into grey blotches: replace it with black
+vec3 nfin(vec3 c){bvec3 b=isnan(c);bvec3 i=isinf(c);return (b.x||b.y||b.z||i.x||i.y||i.z)?vec3(0.):max(c,vec3(0.));}
+
 uniform vec2 uRes;uniform vec3 uCamPos;uniform mat3 uCamRot;uniform float uTanHalf,uTime,uType,uSeed,uCav,uBip,uDust,uFil,uSteps,uPil,uShape;
 uniform vec3 uColA,uColB,uColC,uAx;uniform vec4 uS0,uS1,uS2,uS3;uniform sampler2D uPrev;uniform float uBlend,uFrame;uniform sampler2D uImg,uDep;uniform float uUseImg,uHmax,uShell;uniform vec2 uHalf;uniform vec4 uL0,uL1,uL2,uL3;
 vec3 nstars(vec3 d){vec3 c=vec3(0.);
@@ -49,7 +53,7 @@ void samp(vec3 p,out float em,out float dust,out float ion,out float syn){
   }else if(uShape<2.5){
    // Horsehead: a curtain of glowing hydrogen, striped by magnetic fields, behind a dark wall of dust with one famous knot rising from it
    float st=cl_fbm(vec3(p.x*7.,p.y*0.9,p.z*2.)+uSeed,4.);
-   em=exp(-pow((p.z+0.22)/0.2,2.))*(0.35+1.1*st)*smoothstep(1.15,0.5,length(p.xy*vec2(0.8,1.)))*shim;ion=0.12*st;
+   em=exp(-nsq((p.z+0.22)/0.2))*(0.35+1.1*st)*smoothstep(1.15,0.5,length(p.xy*vec2(0.8,1.)))*shim;ion=0.12*st;
    float top=-0.16+0.3*(cl_fbm(vec3(p.x*2.2,0.,p.z*2.2)+uSeed,3.)-0.5);
    float wall=smoothstep(0.05,-0.1,p.y-top)*smoothstep(-0.3,-0.05,p.z);
    vec3 hp=p-vec3(0.02,0.,0.12);
@@ -58,11 +62,11 @@ void samp(vec3 p,out float em,out float dust,out float ion,out float syn){
    float hs=min(min(neck,head*0.1),snout*0.06)+(cl_n(q*13.)-0.5)*0.035;
    float knot=smoothstep(0.025,-0.02,hs);
    dust=(wall*11.+knot*18.)*uDust*0.4;
-   em+=(exp(-pow((p.y-top)/0.03,2.))*smoothstep(-0.3,0.,p.z)+smoothstep(0.05,0.,abs(hs))*0.7)*0.8*smoothstep(1.1,0.5,r);
+   em+=(exp(-nsq((p.y-top)/0.03))*smoothstep(-0.3,0.,p.z)+smoothstep(0.05,0.,abs(hs))*0.7)*0.8*smoothstep(1.1,0.5,r);
    syn=smoothstep(0.5,0.1,length(p-vec3(-0.55,-0.42,0.2)))*0.35*(0.4+n);
   }else if(uShape<3.5){
    // Rosette: a thick ring of gas round a hole blown clear by the cluster inside, with dark fingers pointing inward
-   float g=exp(-pow((re-0.64)/0.24,2.));
+   float g=exp(-nsq((re-0.64)/0.24));
    em=max(n-0.34,0.)*3.*g*shim;ion=smoothstep(0.78,0.3,re)*0.8;
    float trunk=smoothstep(0.56,0.76,cl_fbm(u*4.5+p*2.6+uSeed,3.));
    dust=(trunk*2.4*g+smoothstep(0.55,0.75,d2)*0.6*smoothstep(1.3,0.6,re))*uDust;
@@ -71,7 +75,7 @@ void samp(vec3 p,out float em,out float dust,out float ion,out float syn){
    float hgt=-0.12+0.5*(cl_fbm(vec3(p.x*1.5,0.,p.z*1.5)+uSeed,4.)-0.5)+0.13*(cl_fbm(vec3(p.x*6.,p.y*1.5,p.z*6.)+uSeed,3.)-0.5);
    float dz=p.y-hgt;float fr=smoothstep(1.25,0.6,length(p.xz));
    dust=smoothstep(0.04,-0.1,dz)*smoothstep(-0.75,-0.3,dz)*10.*uDust*fr*smoothstep(1.2,0.7,r);
-   em=exp(-pow(dz/0.04,2.))*1.9*fr*(0.6+0.8*n);ion=0.;
+   em=exp(-nsq(dz/0.04))*1.9*fr*(0.6+0.8*n);ion=0.;
    float mist=exp(-max(dz,0.)*5.5)*0.5*max(n-0.35,0.)*fr;em+=mist;ion+=0.35*mist/max(em,1e-4);
    float skyg=0.16*smoothstep(0.02,0.5,dz)*fall*(0.5+n);em+=skyg;ion=mix(ion,1.,skyg/max(em,1e-4));
    syn=smoothstep(0.,-0.35,dz)*0.07*n*fr;
@@ -90,36 +94,36 @@ void samp(vec3 p,out float em,out float dust,out float ion,out float syn){
   if(uShape<0.5){
    // Ring: an open-ended barrel seen nearly end-on; hot blue gas inside, green then red towards the rim, faint outer petals
    float rr=length(p*vec3(1.,0.7,1.));float rs=0.5+(rad-0.5)*0.08+br;
-   float sh=exp(-pow((rr-rs)/0.07,2.))*(0.4+1.1*n)*(0.3+1.2*(1.-ay*ay));
-   float halo=exp(-pow((rr-0.9)/0.17,2.))*0.13*(0.3+n)*(0.5+rad);
+   float sh=exp(-nsq((rr-rs)/0.07))*(0.4+1.1*n)*(0.3+1.2*(1.-ay*ay));
+   float halo=exp(-nsq((rr-0.9)/0.17))*0.13*(0.3+n)*(0.5+rad);
    em=sh*0.85+smoothstep(rs,0.,rr)*0.14;ion=smoothstep(rs+0.05,rs-0.14,rr);syn=halo;
   }else if(uShape<1.5){
    // Helix: a fat ring; thousands of comet-shaped knots point back at the star; soft blue-green glow inside
    float tor=length(vec2(rc-0.6,p.y*1.5));
-   float sh=exp(-pow(tor/0.17,2.))*(0.45+1.0*n)*(0.6+0.8*rad);
-   float kn=smoothstep(0.6,0.85,cl_n(u*30.+uSeed))*smoothstep(0.34,0.46,rc)*smoothstep(0.66,0.5,rc)*exp(-pow(p.y/0.13,2.))*(0.5+uFil*0.5);
-   float fill=smoothstep(0.52,0.1,rc)*exp(-pow(p.y/0.28,2.))*0.2;
-   float outer=exp(-pow((rc-0.97)/0.14,2.))*exp(-pow(p.y/0.2,2.))*0.12*(0.3+n);
+   float sh=exp(-nsq(tor/0.17))*(0.45+1.0*n)*(0.6+0.8*rad);
+   float kn=smoothstep(0.6,0.85,cl_n(u*30.+uSeed))*smoothstep(0.34,0.46,rc)*smoothstep(0.66,0.5,rc)*exp(-nsq(p.y/0.13))*(0.5+uFil*0.5);
+   float fill=smoothstep(0.52,0.1,rc)*exp(-nsq(p.y/0.28))*0.2;
+   float outer=exp(-nsq((rc-0.97)/0.14))*exp(-nsq(p.y/0.2))*0.12*(0.3+n);
    em=sh+kn+fill;ion=smoothstep(0.62,0.36,rc);syn=outer;
   }else if(uShape<2.5){
    // Dumbbell: two bright lobes inside a dimmer football of gas
    vec3 pp=p;pp.y*=0.6;float rr=length(pp);float rs=0.5+(rad-0.5)*0.08+br;
-   float sh=exp(-pow((rr-rs)/0.06,2.))*(0.35+1.1*n)*(0.6+0.8*rad)*(0.3+1.35*ay);
+   float sh=exp(-nsq((rr-rs)/0.06))*(0.35+1.1*n)*(0.6+0.8*rad)*(0.3+1.35*ay);
    float lobes=smoothstep(rs,0.1,rr)*pow(ay,1.5)*0.5*(0.5+n);
-   em=sh*0.75+lobes+smoothstep(0.48,0.,rr)*0.05;ion=smoothstep(0.62,0.28,rr);syn=exp(-pow((rr-0.9)/0.16,2.))*0.08*(0.4+n);
+   em=sh*0.75+lobes+smoothstep(0.48,0.,rr)*0.05;ion=smoothstep(0.62,0.28,rr);syn=exp(-nsq((rr-0.9)/0.16))*0.08*(0.4+n);
   }else if(uShape<3.5){
    // Butterfly / Hourglass: two flaring wings of gas squeezed out through a dark belt of dust round the star's waist
    float wall=0.05+0.6*pow(hy,1.25);
-   float cone=exp(-pow((rc-wall)/(0.03+0.08*hy),2.))*smoothstep(1.2,0.7,hy);
+   float cone=exp(-nsq((rc-wall)/(0.03+0.08*hy)))*smoothstep(1.2,0.7,hy);
    float streak=0.35+1.4*ridge(cl_fbm(vec3(u.xz*5.,hy*2.2)+uSeed,4.));
    em=cone*streak*(1.3-0.6*hy)+smoothstep(wall,0.,rc)*0.12*smoothstep(1.1,0.25,hy)*(0.5+n);
-   dust=exp(-pow(p.y/0.045,2.))*smoothstep(0.5,0.12,rc)*smoothstep(0.03,0.1,rc)*9.;
+   dust=exp(-nsq(p.y/0.045))*smoothstep(0.5,0.12,rc)*smoothstep(0.03,0.1,rc)*9.;
    ion=smoothstep(0.65,0.08,hy);syn=cone*smoothstep(0.45,1.,hy)*0.5*streak;
   }else{
    // Cat's Eye: shell inside shell, each tipped a little differently, two thin jets, and faint ripples from earlier puffs
    float sacc=0.;for(int k=0;k<4;k++){float fk=float(k);vec3 pp=p*vec3(1.,mod(fk,2.)<0.5?0.78:1.25,1.+0.15*fk);
-    sacc+=exp(-pow((length(pp)-0.2-0.12*fk)/0.024,2.))*(0.5+0.9*n)/(1.+0.45*fk);}
-   float jets=exp(-pow(rc/(0.02+0.03*hy),2.))*smoothstep(0.3,0.5,hy)*smoothstep(1.05,0.7,hy);
+    sacc+=exp(-nsq((length(pp)-0.2-0.12*fk)/0.024))*(0.5+0.9*n)/(1.+0.45*fk);}
+   float jets=exp(-nsq(rc/(0.02+0.03*hy)))*smoothstep(0.3,0.5,hy)*smoothstep(1.05,0.7,hy);
    float rip=0.045*(0.5+0.5*sin(r*70.))*smoothstep(1.15,0.7,r)*smoothstep(0.6,0.72,r);
    em=sacc+jets*0.7+smoothstep(0.3,0.,r)*0.1;ion=smoothstep(0.58,0.12,r);syn=rip+jets*0.3;
   }
@@ -137,16 +141,16 @@ void samp(vec3 p,out float em,out float dust,out float ion,out float syn){
    // Veil: all that is left of a huge thin bubble, a few torn arcs of gossamer threads
    float torn=smoothstep(0.5,0.68,cl_fbm(u*2.2+uSeed,3.))*max(smoothstep(0.25,0.7,u.x+0.25*u.y),smoothstep(-0.35,-0.8,u.x-0.2*u.y))*(0.5+0.8*smoothstep(0.2,-0.6,u.z));
    float n2=cl_fbm(u*15.+q*0.9,4.);float fine=pow(ridge(n2),uFil);
-   float shell=exp(-pow((r-0.8-(cl_fbm(u*5.+uSeed,3.)-0.5)*0.16)/0.04,2.));
+   float shell=exp(-nsq((r-0.8-(cl_fbm(u*5.+uSeed,3.)-0.5)*0.16)/0.04));
    em=fine*shell*torn*3.2;ion=smoothstep(0.42,0.6,cl_fbm(q*2.6+5.,3.));
   }else if(uShape<2.5){
    // Cassiopeia A: a bright broken ring of hot knots, the star's own insides, inside the thin skin of the blast wave
-   float shell=exp(-pow((r-0.58-(cl_fbm(u*4.+uSeed,3.)-0.5)*0.12)/0.11,2.));float knots=smoothstep(0.52,0.8,cl_fbm(q*9.,4.));
-   float skin=exp(-pow((r-0.88)/0.022,2.))*(0.4+0.8*cl_fbm(u*7.+uSeed,3.));
+   float shell=exp(-nsq((r-0.58-(cl_fbm(u*4.+uSeed,3.)-0.5)*0.12)/0.11));float knots=smoothstep(0.52,0.8,cl_fbm(q*9.,4.));
+   float skin=exp(-nsq((r-0.88)/0.022))*(0.4+0.8*cl_fbm(u*7.+uSeed,3.));
    em=shell*(knots*2.6+fil*0.5)+uCav*smoothstep(0.86,0.1,r)*fil*0.5;ion=cl_fbm(q*2.+3.,3.);syn=skin*0.5+smoothstep(0.6,0.,r)*0.03;
   }else{
    // SN 1006: a clean thin bubble, brightest on two opposite sides
-   float limb=pow(abs(u.x*0.8+u.y*0.6),2.5);float shell=exp(-pow((r-0.8)/0.022,2.));
+   float limb=pow(abs(u.x*0.8+u.y*0.6),2.5);float shell=exp(-nsq((r-0.8)/0.022));
    em=shell*(0.18+0.5*fil)*(1.-limb);ion=0.2+0.6*cl_fbm(q*2.+3.,3.);syn=shell*limb*(0.6+0.9*cl_fbm(u*9.+uSeed,3.));
   }
  }else{
@@ -172,8 +176,11 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
   if(t1>t0){float N=uSteps*1.7,dt=(t1-t0)/N;float t=t0+dt*fract(cl_h(vec3(gl_FragCoord.xy,7.))+uFrame*0.618034);
    for(int i=0;i<240;i++){if(float(i)>=N||T<0.02)break;vec3 p=ro+rd*t;
     vec2 pj=p.xy*3.1/max(3.1-p.z,0.4);vec2 uvi=pj/(2.*uHalf)+0.5;
-    if(uvi.x>-0.05&&uvi.x<1.05&&uvi.y>-0.05&&uvi.y<1.05){
-     vec2 ec=(uvi-0.5)*2.;float er=max(length(ec*0.9),max(abs(ec.x),abs(ec.y))*0.86)+0.3*(cl_fbm(vec3(pj*1.8,uSeed+5.),3.)-0.5);float edge=smoothstep(1.02,0.62,er);
+    if(uvi.x>-0.45&&uvi.x<1.45&&uvi.y>-0.45&&uvi.y<1.45){
+     // the photograph is only a window on a bigger cloud: past its frame the gas runs on, fainter and blurrier, in the colours of
+     // the picture's edge, and frays out into the dark, so the nebula sits inside its surroundings instead of floating as a blob
+     vec2 ec=(uvi-0.5)*2.;float er=max(length(ec*0.9),max(abs(ec.x),abs(ec.y))*0.86)+0.45*(cl_fbm(vec3(pj*1.4,uSeed+5.),4.)-0.5);
+     float outside=smoothstep(0.85,1.25,er);float edge=smoothstep(1.85,0.7,er)*(1.-0.55*outside);
      if(edge>0.002){
      vec3 dp=texture2D(uDep,clamp(uvi,0.,1.)).rgb;
      float th=0.04+uHmax*dp.r;float z0=0.1*(cl_fbm(vec3(pj*1.2,uSeed),3.)-0.5)*(0.3+dp.r);float dz=p.z-z0;
@@ -182,23 +189,24 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
      float g=cl_fbm(q*1.9+w*2.2+vec3(0.,0.,tm*1.5),5.);float fil=pow(clamp(1.-abs(g*2.-1.),0.,1.),5.);
      float dens=0.025+3.4*pow(smoothstep(0.46,0.8,g),1.5)+1.8*fil;
      // fine wisps that only show up close: the nearer the gas, the more detail it has
-     float near=smoothstep(1.4,0.25,t);if(near>0.01){float g2=cl_fbm(q*8.5+w*3.+vec3(tm*2.),4.);float r2=pow(clamp(1.-abs(g2*2.-1.),0.,1.),2.2);dens=mix(dens,dens*(0.04+2.6*r2)*smoothstep(0.3,0.62,g),near);}
-     float prof;if(uShell>0.5){float sw=0.06+0.2*th;prof=exp(-pow((abs(dz)-th*0.85)/sw,2.))/(2.*1.7725*sw);}
-     else{prof=exp(-pow(dz/(th*0.75),2.))/(1.33*th);}
+     // (kept gentle: cut too deep, the gas near the camera fell apart into smooth-edged holes)
+     float near=smoothstep(0.8,0.15,t);if(near>0.01){float g2=cl_fbm(q*8.5+w*3.+vec3(tm*2.),4.);float r2=pow(clamp(1.-abs(g2*2.-1.),0.,1.),2.2);dens=mix(dens,dens*(0.45+1.5*r2)*(0.55+0.45*smoothstep(0.3,0.62,g)),near);}
+     float prof;if(uShell>0.5){float sw=0.06+0.2*th;prof=exp(-nsq((abs(dz)-th*0.85)/sw))/(2.*1.7725*sw);}
+     else{prof=exp(-nsq(dz/(th*0.75)))/(1.33*th);}
      vec2 zw=vec2(cl_fbm(vec3(p.z*3.1,pj*2.)+uSeed+vec3(tm),3.),cl_fbm(vec3(p.z*3.1+7.,pj*2.+3.)+uSeed,3.))-0.5;
      vec2 wuv=clamp(uvi+w.xy*0.03+zw*vec2(0.12,0.2)*clamp(abs(dz)/(th*0.6+0.03),0.,1.5),0.,1.);
-     vec3 cE=texture2D(uImg,wuv,2.5).rgb;cE=cE*cE*(0.35+0.65*cE);
+     vec3 cE=texture2D(uImg,wuv,2.5+3.5*outside).rgb;cE=cE*cE*(0.35+0.65*cE);cE=max(mix(vec3(dot(cE,vec3(.3,.5,.2))),cE,1.3),0.); // blurred colour greys out: give it back its saturation
      vec3 col=cE*prof*dens*(1.-face*0.55)*(0.32+0.68*abs(rd.z))*(1.-0.45*near);
      // the sheet
-     float sw2=0.012+0.01*dp.r;float sh=exp(-pow(dz/sw2,2.))/(1.7725*sw2);
-     vec3 cS=texture2D(uImg,clamp(uvi+w.xy*0.0015,0.,1.)).rgb;cS=cS*cS*(0.35+0.65*cS);col+=cS*sh*face*0.55;
+     float sw2=0.012+0.01*dp.r;float sh=exp(-nsq(dz/sw2))/(1.7725*sw2);
+     vec3 cS=texture2D(uImg,clamp(uvi+w.xy*0.0015,0.,1.)).rgb;cS=cS*cS*(0.35+0.65*cS);col+=cS*sh*face*0.55*(1.-outside)*smoothstep(0.6,0.97,abs(rd.z)); // seen at a slant the thin sheet piles up into white blotches: it only shows face-on
      float du=dp.g*2.4*prof*th*(0.6+0.8*g);
      // stars embedded in the cloud, at real 3D positions: each one exactly where the ray passes nearest it
      {vec3 cp=p*7.;vec3 ci=floor(cp);if(ci!=lastC){lastC=ci;float hs=cl_h(ci+uSeed*1.7);float rich=prof*th*2.2+dp.b*0.6;
       if(hs>(uShell>0.5?0.988:0.93-0.1*clamp(rich,0.,1.))){vec3 sp=(ci+0.15+0.7*cl_h3(ci+3.1))/7.;float ts=dot(sp-ro,rd);
        if(ts>0.){float dd=length(ro+rd*ts-sp);float ang=dd/ts;float sz=0.0011+0.0007*cl_h(ci+9.);
         float b=(0.35+3.5*pow(cl_h(ci+5.3),6.))*smoothstep(0.,0.02,ts);vec3 sc=mix(vec3(1.,.78,.55),vec3(.68,.82,1.),cl_h(ci+7.7));
-        acc+=T*sc*b*exp(-pow(ang/sz,2.))*1.6*edge*(1.-0.75*face);}}}}
+        acc+=T*sc*b*exp(-nsq(ang/sz))*1.6*edge*(1.-0.75*face);}}}}
      // the young stars light the gas round them; cold clumps of dust drift in front, their edges lit where starlight boils them
      float ls=uL0.w/(0.004+dot(p-uL0.xyz,p-uL0.xyz))+uL1.w/(0.004+dot(p-uL1.xyz,p-uL1.xyz))+uL2.w/(0.004+dot(p-uL2.xyz,p-uL2.xyz))+uL3.w/(0.004+dot(p-uL3.xyz,p-uL3.xyz));
      float inner=1.-face;col*=1.+0.022*min(ls,18.)*inner;
@@ -210,10 +218,10 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
     t+=dt;}}
   TL=mix(TL,vec4(T),step(vec4(t1),tL)*step(vec4(0.999),TL));
   {vec4 L[4];L[0]=uL0;L[1]=uL1;L[2]=uL2;L[3]=uL3;for(int k=0;k<4;k++){float ts=k==0?tL.x:k==1?tL.y:k==2?tL.z:tL.w;float tr=k==0?TL.x:k==1?TL.y:k==2?TL.z:TL.w;
-   if(ts>0.&&L[k].w>0.){vec3 dv=L[k].xyz-ro;float ap=(dot(dv,dv)-ts*ts)/(ts*ts);acc+=vec3(.88,.93,1.)*L[k].w*tr*(1.-face*0.7)*(0.000012/(ap+0.0000025)+0.0009/(ap+0.0012));}}}
+   if(ts>0.&&L[k].w>0.){vec3 dv=L[k].xyz-ro;float ap=(dot(dv,dv)-ts*ts)/(ts*ts);acc+=vec3(.88,.93,1.)*L[k].w*tr*(1.-face*0.7)*(0.000012/(ap+0.0000025)+0.00018/(ap+0.0005));}}} // narrower glow: a wide one showed through gaps in the gas as grey holes
   vec3 colr=bg*T+acc;float Lm=max(max(colr.r,colr.g),colr.b);colr*=(1.-exp(-Lm*1.25))/max(Lm*0.82,1e-5);colr=min(colr,vec3(1.));
   colr=pow(colr,vec3(1./1.9));
-  vec3 pv=texture2D(uPrev,gl_FragCoord.xy/uRes).rgb;gl_FragColor=vec4(mix(pv,colr,uBlend),1.);return;}
+  vec3 pv=nfin(texture2D(uPrev,gl_FragCoord.xy/uRes).rgb);gl_FragColor=vec4(mix(pv,nfin(colr),uBlend),1.);return;}
  float R=1.5;float b=dot(ro,rd),c=dot(ro,ro)-R*R,h=b*b-c;vec3 acc=vec3(0.);float T=1.;vec4 tS=vec4(1e9),TS=vec4(1.);
  vec3 sp0=uS0.xyz,sp1=uS1.xyz,sp2=uS2.xyz,sp3=uS3.xyz;
  tS=vec4(dot(sp0-ro,rd),dot(sp1-ro,rd),dot(sp2-ro,rd),dot(sp3-ro,rd));
@@ -234,7 +242,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
  for(int k=0;k<4;k++){float ts=k==0?tS.x:k==1?tS.y:k==2?tS.z:tS.w;float tr=k==0?TS.x:k==1?TS.y:k==2?TS.z:TS.w;float ww=k==0?w.x:k==1?w.y:k==2?w.z:w.w;
   if(ts>0.&&ww>0.){vec3 dv=sp[k]-ro;float d2=dot(dv,dv)-ts*ts;float ap=d2/(ts*ts);colr+=vec3(.86,.92,1.)*ww*tr*(0.000012/(ap+0.0000025)+0.0009/(ap+0.0012));}}
  float Lm=max(max(colr.r,colr.g),colr.b);colr*= (1.-exp(-Lm*1.5))/max(Lm,1e-5);colr=mix(colr,vec3(Lm>0.?(1.-exp(-Lm*1.5)):0.),smoothstep(1.4,4.,Lm)*0.35);colr=pow(colr,vec3(0.95));
- vec3 pv=texture2D(uPrev,gl_FragCoord.xy/uRes).rgb;gl_FragColor=vec4(mix(pv,colr,uBlend),1.);}`;
+ vec3 pv=nfin(texture2D(uPrev,gl_FragCoord.xy/uRes).rgb);gl_FragColor=vec4(mix(pv,nfin(colr),uBlend),1.);}`;
 const nebMat=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:NEB_FRAG,depthTest:false,depthWrite:false,
   uniforms:{uRes:{value:new THREE.Vector2(1,1)},uCamPos:{value:new V3()},uCamRot:{value:new THREE.Matrix3()},uTanHalf:{value:Math.tan(25*DEG)},uTime:{value:0},uType:{value:0},uSeed:{value:1},uCav:{value:.2},uBip:{value:0},uDust:{value:1},uFil:{value:4},uSteps:{value:72},uPil:{value:0},uShape:{value:0},uAx:{value:new V3(1,1,1)},
     uPrev:{value:null},uBlend:{value:1},uFrame:{value:0},uImg:{value:null},uDep:{value:null},uL0:{value:new THREE.Vector4()},uL1:{value:new THREE.Vector4()},uL2:{value:new THREE.Vector4()},uL3:{value:new THREE.Vector4()},uHmax:{value:0.5},uShell:{value:0},uUseImg:{value:0},uHalf:{value:new THREE.Vector2(1.15,1.15)},uColA:{value:new V3(1,.3,.4)},uColB:{value:new V3(.35,.85,.8)},uColC:{value:new V3(1,1,1)},uS0:{value:new THREE.Vector4(0,0,0,1)},uS1:{value:new THREE.Vector4(.1,.05,0,.6)},uS2:{value:new THREE.Vector4(-.08,.02,.06,.5)},uS3:{value:new THREE.Vector4(0,-.07,-.06,.4)}}});
@@ -329,7 +337,7 @@ const NEB_CREDIT={orion:'NASA, ESA, M. Robberto (STScI/ESA) et al.',eagle:'NASA,
 function enterNeb(src,key){const S=nebSpec(src,key);NEB=S;nebFrom={tier,galFocus,active,sel:selected};const u=nebMat.uniforms,P=S.P;
   nebApply(P,S.seed);const photo=nebPhoto(S.pk);
   if(CK.on)setCockpit(false);
-  tier='neb';C.focus=null;C.ground=false;C.flight=null;C.fixed.set(0,0,0);C.gFixed.set(0,0,0);C.minAlt=0.06;C.maxAlt=9;C.alt=8.5;C.gAlt=3.1;C.th=C.gTh=photo?0.:0.5;C.ph=C.gPh=photo?Math.PI/2:(P.ph||1.3);
+  tier='neb';C.focus=null;C.ground=false;C.flight=null;C.fixed.set(0,0,0);C.gFixed.set(0,0,0);C.minAlt=0.06;C.maxAlt=12;C.alt=8.5;C.gAlt=photo?1.9:2.3;C.th=C.gTh=photo?0.:0.5;C.ph=C.gPh=photo?Math.PI/2:(P.ph||1.3);
   if(selected&&!(selected.type===src&&String(selected.key)===String(key)))select({type:src,key});else if(!selected)select({type:src,key});applyTierUI();}
 function exitNeb(){const f=nebFrom||{tier:'galaxy',galFocus:'mw'};if(fading)return;setTimeout(()=>{if(tier!=='neb'){NEBR.rt.forEach(r=>r&&r.dispose());NEBR.rt=[null,null];NEBR.started=false;}},1500);
   fadeTo(()=>{if(f.tier==='solar'||f.tier==='exo'||f.tier==='surface'){enterSystemOf(f.active==='sol'?'Sun':f.active);}else if(f.tier==='neighborhood')enterHood('galaxy');else enterGalaxy(false);if(f.sel)try{select(f.sel);}catch(e){}});}
