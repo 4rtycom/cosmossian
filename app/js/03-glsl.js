@@ -260,7 +260,9 @@ void main(){
      if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){vec2 e=min(qc,1.-qc);alb=mix(alb,texture2D(uCol,qc).rgb,smoothstep(0.,0.07,min(e.x,e.y)));}}
     float lum=dot(alb,vec3(.3,.5,.2));
     valid=1.;if(uGap.x>0.)valid*=smoothstep(uGap.x,uGap.x*3.,lum);if(uGap.y>0.)valid*=1.-smoothstep(uGap.y,min(uGap.y+0.06,1.),lum);
-    if(uReal<2.5){elv=texture2D(uMapB,uv).r*(1.-smoothstep(7.5,9.,po));col=alb*1.12;}else{col=mix(col,alb*uTint,valid);if(uElvB>0.)elv=texture2D(uMapB,uv).r*uElvB*(1.-smoothstep(7.5,9.,po));}
+    if(uReal<2.5){elv=texture2D(uMapB,uv).r*(1.-smoothstep(7.5,9.,po));
+      // the mosaics are flat and greyish (averaged over many orbits): a little more contrast and colour brings back how the ground looks to the eye
+      {float l=dot(alb,vec3(.3,.5,.2));alb=mix(vec3(l),alb,1.22);alb=pow(max(alb,0.),vec3(1.12))*1.2;}col=alb*1.12;}else{col=mix(col,alb*uTint,valid);if(uElvB>0.)elv=texture2D(uMapB,uv).r*uElvB*(1.-smoothstep(7.5,9.,po));}
     maria*=1.-valid;
   }
   col=mix(col,uColD,lin*uP1.z*(1.-valid));
@@ -515,7 +517,7 @@ const C3=a=>new V3(a[0],a[1],a[2]);
 // set to match how those worlds look from space; they are not measurements.
 const SKY_AIR={
  earth:{R:[5.8e-6,13.5e-6,33.1e-6],HR:8,M:[6e-6,6e-6,6e-6],HM:1.2,A:[0,0,0],g:0.76,top:80},
- mars:{R:[19.9e-6,13.6e-6,5.75e-6],HR:10.4,M:[8e-6,6.5e-6,4.5e-6],HM:11,A:[0,1.2e-6,3.5e-6],g:0.7,top:90},
+ mars:{R:[19.9e-6,13.6e-6,5.75e-6],HR:10.4,M:[4.6e-6,3.7e-6,2.6e-6],HM:11,A:[0,1.2e-6,3.5e-6],g:0.7,top:90},
  venus:{R:[1.5e-6,3.2e-6,6.5e-6],HR:5,M:[9e-6,8.5e-6,6.5e-6],HM:5,A:[0,0.3e-6,2e-6],g:0.75,top:45},
  titan:{R:[0.5e-6,1.2e-6,3.2e-6],HR:70,M:[3.2e-6,2.4e-6,1.2e-6],HM:60,A:[0.1e-6,1.2e-6,4.5e-6],g:0.6,top:520}};
 // steps along the line of sight and toward the Sun: fewer on phones and tablets, where the picture is small and the GPU slower
