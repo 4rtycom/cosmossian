@@ -210,9 +210,10 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
      // the young stars light the gas round them; cold clumps of dust drift in front, their edges lit where starlight boils them
      float ls=uL0.w/(0.004+dot(p-uL0.xyz,p-uL0.xyz))+uL1.w/(0.004+dot(p-uL1.xyz,p-uL1.xyz))+uL2.w/(0.004+dot(p-uL2.xyz,p-uL2.xyz))+uL3.w/(0.004+dot(p-uL3.xyz,p-uL3.xyz));
      float inner=1.-face;col*=1.+0.022*min(ls,18.)*inner;
-     float cf=cl_fbm(p*3.3+vec3(uSeed+31.,tm*0.6,0.),4.);float clump=smoothstep(0.55,0.68,cf)*inner*clamp(prof*th*3.,0.,1.);
-     float rim=(smoothstep(0.5,0.55,cf)-smoothstep(0.55,0.6,cf))*inner*clamp(prof*th*3.,0.,1.)*(0.35+0.03*min(ls,20.));
-     col=col*(1.-0.92*clump)+cE*rim*1.6;du+=clump*14.;
+     // ragged and only half opaque: hard, solid clumps looked like smooth grey holes cut into the cloud
+     float cf=cl_fbm(p*3.3+vec3(uSeed+31.,tm*0.6,0.),4.)+0.16*(cl_fbm(p*13.+vec3(uSeed),3.)-0.5);float clump=smoothstep(0.6,0.8,cf)*inner*clamp(prof*th*3.,0.,1.)*0.7;
+     float rim=(smoothstep(0.55,0.6,cf)-smoothstep(0.6,0.66,cf))*inner*clamp(prof*th*3.,0.,1.)*(0.2+0.02*min(ls,20.));
+     col=col*(1.-0.75*clump)+cE*rim*1.2;du+=clump*5.;
      acc+=T*col*edge*dt*1.3;T*=exp(-(du*1.6+max(max(cE.r,cE.g),cE.b)*prof*dens*0.5)*edge*dt);}}
     TL=mix(TL,vec4(T),step(tL,vec4(t))*step(vec4(0.999),TL));
     t+=dt;}}
