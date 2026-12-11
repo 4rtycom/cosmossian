@@ -94,7 +94,7 @@ function frame(now){
     else if(inMW()){const q=new V3();GAL.sgr.getWorldPosition(q);if(q.distanceTo(camera.position)<5)hit='sgra';
       else for(const o of MWOBJ){const ob=GAL.objs[o[0]];if(BHS[o[0]]&&ob){ob.sp.getWorldPosition(q);if(q.distanceTo(camera.position)<1.2){hit=o[0];break;}}}}
     if(hit){const ap=tier==='universe'?camera.position.clone().sub(UCL[hit].o.position).normalize():null;A.busy=true;toast('Falling toward the event horizon \u2013 true scale',3200);fadeTo(()=>{enterBH(hit);if(ap){C.th=C.gTh=Math.atan2(ap.x,ap.z);C.ph=C.gPh=clamp(Math.acos(clamp(ap.y,-1,1)),.2,Math.PI-.2);}A.busy=false;A.until=performance.now()+10000;});}}}
-  beyondTick(dt);
+  beyondTick(dt);galaxySkyTick();
   if(universe.visible){cmb.material.uniforms.uCamObj.value.copy(camera.position);cmb.worldToLocal(cmb.material.uniforms.uCamObj.value);}
   if(galaxy.visible||galaxyX.visible){
     const upd=(items,R)=>{if(!R)return;items.forEach(it=>{const r=Math.hypot(it.b.x,it.b.z),a=rotAngle(r,R),c=Math.cos(a),s=Math.sin(a);it.o.position.set(c*it.b.x-s*it.b.z,it.b.y,s*it.b.x+c*it.b.z);});};
@@ -139,7 +139,7 @@ function frame(now){
 }
 await yieldUI();
 // for the screenshot tool (tools/shots.mjs): with ?debug in the address, the explorer's controls can be reached from outside
-if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={BEY,C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,SKZ,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
+if(/[?&]debug(&|=|$)/.test(location.search))window.__dbg={GSKY,BEY,C,camera,scene,renderer,SKY,SKYX,MWSKY,DSL,SKZ,HDR,realSky,catDir,SKYF,UGAL,SURVEY,TERR,ECL,bodies,get simJD(){return simJD;},set simJD(v){simJD=v;},select,goTier,goFocus,enterBH,flyToISS,setSkyMode,setSkyZoom,get tier(){return tier}};
 // boot
 buildSky('Sun');
 // start free in the Solar System: the camera circles a point at the Sun, not the Sun itself, so you can roam from the first moment
