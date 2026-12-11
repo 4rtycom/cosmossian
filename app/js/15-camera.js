@@ -24,7 +24,9 @@ function updateCamera(dt){
   C.th+=(C.gTh-C.th)*k;C.ph+=(C.gPh-C.ph)*k;C.fixed.lerp(C.gFixed,k);
   poseFor(C.alt,C.th,C.ph,_p,_q);
   if(C.flight){
-    const f=C.flight;f.t=Math.min(1,f.t+dt/f.dur);const e=ease(f.t);
+    // timed by the wall clock, so a flight lands on time even when frames are slow (just after loading, on a busy phone);
+    // counting frame steps instead (each capped at 0.1 s) could stretch a 2.6 s flight to half a minute
+    const f=C.flight;f.t=Math.min(1,f.s?(performance.now()-f.s)/1000/f.dur:f.t+dt/f.dur);const e=ease(f.t);
     centerOf(_c);_d0.copy(f.p0).sub(_c);_d1.copy(_p).sub(_c);
     const r0=_d0.length(),r1=_d1.length();_d0.normalize();_d1.normalize();
     const r=Math.exp(lerp(Math.log(r0),Math.log(r1),e));
@@ -34,7 +36,7 @@ function updateCamera(dt){
   }else{camera.position.copy(_p);camera.quaternion.copy(_q);}
   if(SKYF.rollNow)camera.rotateZ(SKYF.rollNow);
 }
-function startFlight(dur){C.flight={p0:camera.position.clone(),q0:camera.quaternion.clone(),t:0,dur};}
+function startFlight(dur){C.flight={p0:camera.position.clone(),q0:camera.quaternion.clone(),t:0,dur,s:performance.now()};}
 // Free view: the camera circles a point in space instead of a body (used in star systems until something is selected)
 function freeAt(p,alt,dur){startFlight(dur||2.4);C.focus=null;C.ground=false;C.fixed.copy(p);C.gFixed.copy(p);
   const rel=camera.position.clone().sub(p),r=rel.length()||1;C.th=C.gTh=Math.atan2(rel.x,rel.z);C.ph=C.gPh=clamp(Math.acos(clamp(rel.y/r,-1,1)),.12,Math.PI-.12);C.alt=C.gAlt=alt;}
