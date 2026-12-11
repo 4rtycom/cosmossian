@@ -126,10 +126,21 @@ const REAL={loaded:{},want:{earth:{f:['earth_day.jpg','earth_night.jpg','earth_a
 const TODAY={img:null,date:'',state:0,
   clouds(b,aux){const go=()=>{try{const W=aux.image.width,H=aux.image.height,c=document.createElement('canvas');c.width=W;c.height=H;
       const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(TODAY.img,0,0,W,H);const T=g.getImageData(0,0,W,H).data;g.drawImage(aux.image,0,0);const A=g.getImageData(0,0,W,H),a=A.data;
+      // the satellite passes leave diamond-shaped gaps near the equator; filling them hard with the static map gave clouds with
+      // straight, blocky edges. So today's clouds are measured, spread softly into the gaps, and only blended into the static map where
+      // nothing was seen for a long way round
+      const N=W*H,TV=new Float32Array(N),V=new Float32Array(N);
+      for(let j=0,i=0;j<N;j++,i+=4){const r=T[i],gg=T[i+1],bb=T[i+2],mx=Math.max(r,gg,bb);if(mx<10)continue;
+        const sat=(mx-Math.min(r,gg,bb))/mx;TV[j]=Math.min(1,Math.max(0,(mx/255-0.30)/0.42))*Math.min(1,Math.max(0,1-(sat-0.10)/0.22));V[j]=1;}
+      const blur=(F,R)=>{const tmp=new Float32Array(N);for(let y=0;y<H;y++){const o=y*W;let acc=0;for(let k=-R;k<=R;k++)acc+=F[o+((k+W)%W)];
+          for(let x=0;x<W;x++){tmp[o+x]=acc/(2*R+1);acc+=F[o+(x+R+1)%W]-F[o+(x-R+W)%W];}}
+        for(let x=0;x<W;x++){let acc=0;for(let k=-R;k<=R;k++)acc+=tmp[Math.min(H-1,Math.max(0,k))*W+x];
+          for(let y=0;y<H;y++){F[y*W+x]=acc/(2*R+1);acc+=tmp[Math.min(H-1,y+R+1)*W+x]-tmp[Math.max(0,y-R)*W+x];}}};
+      const R=Math.max(2,Math.round(W/120)),TB=TV.slice(),VB=V.slice();for(let k=0;k<3;k++){blur(TB,R);blur(VB,R);}
       for(let y=0;y<H;y++){const lat=Math.abs(90-180*(y+0.5)/H),ice=Math.min(1,Math.max(0,(lat-58)/12))*0.65; // snow and ice look like cloud: trust the static map more toward the poles
-        for(let x=0,i=y*W*4;x<W;x++,i+=4){const r=T[i],gg=T[i+1],bb=T[i+2],mx=Math.max(r,gg,bb);if(mx<10)continue;
-          const sat=(mx-Math.min(r,gg,bb))/mx,cl=Math.min(1,Math.max(0,(mx/255-0.30)/0.42))*Math.min(1,Math.max(0,1-(sat-0.10)/0.22));
-          a[i+2]=Math.round(255*cl*(1-ice)+a[i+2]*ice);}}
+        for(let x=0,j=y*W,i=j*4;x<W;x++,j++,i+=4){const vb=VB[j];if(vb<0.01)continue;
+          const today=V[j]?TV[j]:TB[j]/vb,w=Math.min(1,vb*3);
+          a[i+2]=Math.round(255*(today*w*(1-ice))+a[i+2]*(1-w*(1-ice)));}}
       g.putImageData(A,0,0);const t=new THREE.CanvasTexture(c);['wrapS','wrapT','anisotropy','minFilter','magFilter','encoding'].forEach(p=>t[p]=aux[p]);t.__real=true;
       b.mesh.material.uniforms.uMapC.value=t;if(b.extras[0])b.extras[0].material.uniforms.uMapC.value=t;aux.dispose();}catch(e){console.warn('today\u2019s clouds not applied',e);}};
     if(TODAY.img){go();return;}if(TODAY.state)return;TODAY.state=1;
