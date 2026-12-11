@@ -5,7 +5,6 @@
 LOADER.stage('Shaping the nebulae');
 const NEB_FRAG=NOISE+`
 float nsq(float x){return x*x;}
-// a NaN anywhere would spread through the frame history and the blur into grey blotches: replace it with black
 vec3 nfin(vec3 c){bvec3 b=isnan(c);bvec3 i=isinf(c);return (b.x||b.y||b.z||i.x||i.y||i.z)?vec3(0.):max(c,vec3(0.));}
 
 uniform vec2 uRes;uniform vec3 uCamPos;uniform mat3 uCamRot;uniform float uTanHalf,uTime,uType,uSeed,uCav,uBip,uDust,uFil,uSteps,uPil,uShape;
@@ -176,11 +175,8 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
   if(t1>t0){float N=uSteps*1.35,dt=(t1-t0)/N;float t=t0+dt*fract(cl_h(vec3(gl_FragCoord.xy,7.))+uFrame*0.618034);
    for(int i=0;i<240;i++){if(float(i)>=N||T<0.02)break;vec3 p=ro+rd*t;
     vec2 pj=p.xy*3.1/max(3.1-p.z,0.4);vec2 uvi=pj/(2.*uHalf)+0.5;
-    if(uvi.x>-0.3&&uvi.x<1.3&&uvi.y>-0.3&&uvi.y<1.3){
-     // the photograph is only a window on a bigger cloud: past its frame the gas runs on, fainter and blurrier, in the colours of
-     // the picture's edge, and frays out into the dark, so the nebula sits inside its surroundings instead of floating as a blob
-     vec2 ec=(uvi-0.5)*2.;float er=max(length(ec*0.9),max(abs(ec.x),abs(ec.y))*0.86)+0.45*(cl_fbm(vec3(pj*1.4,uSeed+5.),4.)-0.5);
-     float outside=smoothstep(0.85,1.25,er);float edge=smoothstep(1.6,0.7,er)*(1.-0.55*outside);
+    if(uvi.x>-0.05&&uvi.x<1.05&&uvi.y>-0.05&&uvi.y<1.05){
+     vec2 ec=(uvi-0.5)*2.;float er=max(length(ec*0.9),max(abs(ec.x),abs(ec.y))*0.86)+0.3*(cl_fbm(vec3(pj*1.8,uSeed+5.),3.)-0.5);float edge=smoothstep(1.02,0.62,er);
      if(edge>0.002){
      vec3 dp=texture2D(uDep,clamp(uvi,0.,1.)).rgb;
      float th=0.04+uHmax*dp.r;float z0=0.1*(cl_fbm(vec3(pj*1.2,uSeed),3.)-0.5)*(0.3+dp.r);float dz=p.z-z0;
@@ -189,17 +185,16 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
      float g=cl_fbm(q*1.9+w*2.2+vec3(0.,0.,tm*1.5),5.);float fil=pow(clamp(1.-abs(g*2.-1.),0.,1.),5.);
      float dens=0.025+3.4*pow(smoothstep(0.46,0.8,g),1.5)+1.8*fil;
      // fine wisps that only show up close: the nearer the gas, the more detail it has
-     // (kept gentle: cut too deep, the gas near the camera fell apart into smooth-edged holes)
      float near=smoothstep(0.8,0.15,t);if(near>0.01){float g2=cl_fbm(q*8.5+w*3.+vec3(tm*2.),4.);float r2=pow(clamp(1.-abs(g2*2.-1.),0.,1.),2.2);dens=mix(dens,dens*(0.45+1.5*r2)*(0.55+0.45*smoothstep(0.3,0.62,g)),near);}
      float prof;if(uShell>0.5){float sw=0.06+0.2*th;prof=exp(-nsq((abs(dz)-th*0.85)/sw))/(2.*1.7725*sw);}
      else{prof=exp(-nsq(dz/(th*0.75)))/(1.33*th);}
      vec2 zw=vec2(cl_fbm(vec3(p.z*3.1,pj*2.)+uSeed+vec3(tm),3.),cl_fbm(vec3(p.z*3.1+7.,pj*2.+3.)+uSeed,3.))-0.5;
      vec2 wuv=clamp(uvi+w.xy*0.03+zw*vec2(0.12,0.2)*clamp(abs(dz)/(th*0.6+0.03),0.,1.5),0.,1.);
-     vec3 cE=texture2D(uImg,wuv,2.5+3.5*outside).rgb;cE=cE*cE*(0.35+0.65*cE);cE=max(mix(vec3(dot(cE,vec3(.3,.5,.2))),cE,1.3),0.); // blurred colour greys out: give it back its saturation
+     vec3 cE=texture2D(uImg,wuv,2.5).rgb;cE=cE*cE*(0.35+0.65*cE);cE=max(mix(vec3(dot(cE,vec3(.3,.5,.2))),cE,1.3),0.);
      vec3 col=cE*prof*dens*(1.-face*0.55)*(0.32+0.68*abs(rd.z))*(1.-0.45*near);
      // the sheet
      float sw2=0.012+0.01*dp.r;float sh=exp(-nsq(dz/sw2))/(1.7725*sw2);
-     vec3 cS=texture2D(uImg,clamp(uvi+w.xy*0.0015,0.,1.)).rgb;cS=cS*cS*(0.35+0.65*cS);col+=cS*sh*face*0.55*(1.-outside)*smoothstep(0.6,0.97,abs(rd.z)); // seen at a slant the thin sheet piles up into white blotches: it only shows face-on
+     vec3 cS=texture2D(uImg,clamp(uvi+w.xy*0.0015,0.,1.)).rgb;cS=cS*cS*(0.35+0.65*cS);col+=cS*sh*face*0.55;
      float du=dp.g*2.4*prof*th*(0.6+0.8*g);
      // stars embedded in the cloud, at real 3D positions: each one exactly where the ray passes nearest it
      {vec3 cp=p*7.;vec3 ci=floor(cp);if(ci!=lastC){lastC=ci;float hs=cl_h(ci+uSeed*1.7);float rich=prof*th*2.2+dp.b*0.6;
@@ -210,7 +205,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
      // the young stars light the gas round them; cold clumps of dust drift in front, their edges lit where starlight boils them
      float ls=uL0.w/(0.004+dot(p-uL0.xyz,p-uL0.xyz))+uL1.w/(0.004+dot(p-uL1.xyz,p-uL1.xyz))+uL2.w/(0.004+dot(p-uL2.xyz,p-uL2.xyz))+uL3.w/(0.004+dot(p-uL3.xyz,p-uL3.xyz));
      float inner=1.-face;col*=1.+0.022*min(ls,18.)*inner;
-     // ragged and only half opaque: hard, solid clumps looked like smooth grey holes cut into the cloud
+     // ragged and only half opaque: hard solid clumps looked like smooth grey holes in the cloud
      float cf=cl_fbm(p*3.3+vec3(uSeed+31.,tm*0.6,0.),4.)+0.22*(g-0.5);float clump=smoothstep(0.6,0.8,cf)*inner*clamp(prof*th*3.,0.,1.)*0.7;
      float rim=(smoothstep(0.55,0.6,cf)-smoothstep(0.6,0.66,cf))*inner*clamp(prof*th*3.,0.,1.)*(0.2+0.02*min(ls,20.));
      col=col*(1.-0.75*clump)+cE*rim*1.2;du+=clump*5.;
@@ -219,7 +214,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;vec3 rd=normalize(uCamRot*v
     t+=dt;}}
   TL=mix(TL,vec4(T),step(vec4(t1),tL)*step(vec4(0.999),TL));
   {vec4 L[4];L[0]=uL0;L[1]=uL1;L[2]=uL2;L[3]=uL3;for(int k=0;k<4;k++){float ts=k==0?tL.x:k==1?tL.y:k==2?tL.z:tL.w;float tr=k==0?TL.x:k==1?TL.y:k==2?TL.z:TL.w;
-   if(ts>0.&&L[k].w>0.){vec3 dv=L[k].xyz-ro;float ap=(dot(dv,dv)-ts*ts)/(ts*ts);acc+=vec3(.88,.93,1.)*L[k].w*tr*(1.-face*0.7)*(0.000012/(ap+0.0000025)+0.00018/(ap+0.0005));}}} // narrower glow: a wide one showed through gaps in the gas as grey holes
+   if(ts>0.&&L[k].w>0.){vec3 dv=L[k].xyz-ro;float ap=(dot(dv,dv)-ts*ts)/(ts*ts);acc+=vec3(.88,.93,1.)*L[k].w*tr*(1.-face*0.7)*(0.000012/(ap+0.0000025)+0.00018/(ap+0.0005));}}}
   vec3 colr=bg*T+acc;float Lm=max(max(colr.r,colr.g),colr.b);colr*=(1.-exp(-Lm*1.25))/max(Lm*0.82,1e-5);colr=min(colr,vec3(1.));
   colr=pow(colr,vec3(1./1.9));
   vec3 pv=nfin(texture2D(uPrev,gl_FragCoord.xy/uRes).rgb);gl_FragColor=vec4(mix(pv,nfin(colr),uBlend),1.);return;}
@@ -338,7 +333,7 @@ const NEB_CREDIT={orion:'NASA, ESA, M. Robberto (STScI/ESA) et al.',eagle:'NASA,
 function enterNeb(src,key){const S=nebSpec(src,key);NEB=S;nebFrom={tier,galFocus,active,sel:selected};const u=nebMat.uniforms,P=S.P;
   nebApply(P,S.seed);const photo=nebPhoto(S.pk);
   if(CK.on)setCockpit(false);
-  tier='neb';C.focus=null;C.ground=false;C.flight=null;C.fixed.set(0,0,0);C.gFixed.set(0,0,0);C.minAlt=0.06;C.maxAlt=12;C.alt=8.5;C.gAlt=photo?1.9:2.3;C.th=C.gTh=photo?0.:0.5;C.ph=C.gPh=photo?Math.PI/2:(P.ph||1.3);
+  tier='neb';C.focus=null;C.ground=false;C.flight=null;C.fixed.set(0,0,0);C.gFixed.set(0,0,0);C.minAlt=0.06;C.maxAlt=9;C.alt=8.5;C.gAlt=3.1;C.th=C.gTh=photo?0.:0.5;C.ph=C.gPh=photo?Math.PI/2:(P.ph||1.3);
   if(selected&&!(selected.type===src&&String(selected.key)===String(key)))select({type:src,key});else if(!selected)select({type:src,key});applyTierUI();}
 function exitNeb(){const f=nebFrom||{tier:'galaxy',galFocus:'mw'};if(fading)return;setTimeout(()=>{if(tier!=='neb'){NEBR.rt.forEach(r=>r&&r.dispose());NEBR.rt=[null,null];NEBR.started=false;}},1500);
   fadeTo(()=>{if(f.tier==='solar'||f.tier==='exo'||f.tier==='surface'){enterSystemOf(f.active==='sol'?'Sun':f.active);}else if(f.tier==='neighborhood')enterHood('galaxy');else enterGalaxy(false);if(f.sel)try{select(f.sel);}catch(e){}});}
