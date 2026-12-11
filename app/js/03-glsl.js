@@ -88,6 +88,14 @@ uniform float uOct,uTime,uSeed,uBump,uAtm,uCC,uCSh;
 uniform sampler2D uElv;uniform vec4 uElvRect;uniform vec2 uElvK;
 // colour photographs near the camera, the same way (Earth: NASA Blue Marble at 500 m); uColRect as uElvRect
 uniform sampler2D uCol;uniform vec4 uColRect;
+// a colour tile blended into the globe without a seam: its fine detail is kept, but its overall colour and brightness are taken from
+// the globe's own map underneath (the two come from different missions and processing, so a tile laid on as it is shows as a patch).
+// tile / (tile blurred over ~1/12 of the patch) is the detail; times the globe's colour there
+vec3 colTile(vec2 qc,vec3 base){vec3 t=texture2D(uCol,qc).rgb;vec3 b=vec3(0.);
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)b+=texture2D(uCol,clamp(qc+vec2(float(i),float(j))*0.045,0.,1.)).rgb;b/=9.;
+ return clamp(t*(base+0.015)/(b+0.015),0.,1.2);}
+// how much of a patch to use: full in the middle, fading out over the whole outer ring of tiles, so no edge shows
+float patchW(vec2 q){vec2 e=min(q,1.-q);return smoothstep(0.02,0.3,min(e.x,e.y));}
 vec4 cl_cub(float v){vec4 n=vec4(1.,2.,3.,4.)-v;vec4 s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
 float cl_elv(vec2 uv){float ts=uElvK.y;uv=uv/ts-0.5;vec2 f=fract(uv);uv-=f;vec4 xc=cl_cub(f.x),yc=cl_cub(f.y);vec4 c=uv.xxyy+vec2(-0.5,1.5).xyxy;
  vec4 s=vec4(xc.xz+xc.yw,yc.xz+yc.yw);vec4 o=(c+vec4(xc.yw,yc.yw)/s)*ts;float sx=s.x/(s.x+s.y),sy=s.z/(s.z+s.w); // a smooth curve through the samples, from four blended lookups
@@ -155,9 +163,9 @@ void main(){
    // close up: NASA's Blue Marble at 500 m and NOAA's relief (ETOPO 2022), in tiles around the camera (14b-terrain.js)
    float eW=0.,eh=0.;
    if(uColRect.w>0.5){vec2 qc=vec2(mod(atan(-p.z,p.x)-uColRect.x,6.2831853),uColRect.y-asin(clamp(p.y,-1.,1.)))/uColRect.z;
-    if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){vec2 e=min(qc,1.-qc);day=mix(day,texture2D(uCol,qc).rgb,smoothstep(0.,0.07,min(e.x,e.y)));}}
+    if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){day=mix(day,colTile(qc,day),patchW(qc));}}
    if(uElvRect.w>0.5){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
-    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=min(q,1.-q);eW=smoothstep(0.,0.07,min(e.x,e.y));eh=cl_elv(q);}}
+    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){eW=patchW(q);eh=cl_elv(q);}}
    float lat=abs(p.y);
    // coastline: the real water mask, sharpened with fine detail once the map itself runs out of resolution
    float cn=(cl_fbm(p*90.+uSeed,clamp(OC(90.),0.,7.))-0.5)+(cl_fbm(p*800.+uSeed*3.,clamp(OC(800.),0.,6.))-0.5)*0.5;
@@ -257,7 +265,7 @@ void main(){
   if(uReal>1.5){vec2 uv=eqUV(p);vec3 alb=texture2D(uMapA,uv).rgb;
     // close up: a sharper photograph in tiles around the camera (Mars: Viking colour mosaic, 232 m; 14b-terrain.js)
     if(uColRect.w>0.5){vec2 qc=vec2(mod(atan(-p.z,p.x)-uColRect.x,6.2831853),uColRect.y-asin(clamp(p.y,-1.,1.)))/uColRect.z;
-     if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){vec2 e=min(qc,1.-qc);alb=mix(alb,texture2D(uCol,qc).rgb,smoothstep(0.,0.07,min(e.x,e.y)));}}
+     if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){alb=mix(alb,colTile(qc,alb),patchW(qc));}}
     float lum=dot(alb,vec3(.3,.5,.2));
     valid=1.;if(uGap.x>0.)valid*=smoothstep(uGap.x,uGap.x*3.,lum);if(uGap.y>0.)valid*=1.-smoothstep(uGap.y,min(uGap.y+0.06,1.),lum);
     if(uReal<2.5){elv=texture2D(uMapB,uv).r*(1.-smoothstep(7.5,9.,po));
@@ -277,7 +285,7 @@ void main(){
   col=mix(col,vec3(0.95,0.95,0.97),cap);
   float hreal=elv*0.75+(base-0.5)*0.04,ew=0.;
   if(uElvRect.w>0.5&&uReal>1.5&&(uReal<2.5||uElvB>0.)){vec2 q=vec2(mod(atan(-p.z,p.x)-uElvRect.x,6.2831853),uElvRect.y-asin(clamp(p.y,-1.,1.)))/uElvRect.z;
-   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=min(q,1.-q);ew=smoothstep(0.,0.07,min(e.x,e.y));
+   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ew=patchW(q);
     ew*=smoothstep(2.6,1.3,max(length(dFdx(q)),length(dFdy(q)))/uElvK.y); // where a pixel covers several samples (toward the horizon) the coarse map takes over
     if(ew>0.){float h0=cl_elv(q)*uElvK.x;hreal=mix(hreal,h0/uBump,ew);
      // shadows the real ground casts: walk toward the Sun across the height map; if the ground ahead rises above the sunbeam, this spot is in shade
