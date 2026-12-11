@@ -93,7 +93,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName=
 document.querySelectorAll('.ladder button[data-tier]').forEach(b=>b.addEventListener('click',()=>goTier(b.dataset.tier)));
 $('#bOrbits').addEventListener('click',e=>{orbitsOn=!orbitsOn;e.currentTarget.classList.toggle('on',orbitsOn);e.currentTarget.setAttribute('aria-pressed',String(orbitsOn));toast(orbitsOn?'Orbit lines shown':'Orbit lines hidden',1400);});
 const LBL_CATS=[['galaxies','Galaxies'],['structures','Clusters & cosmic structure'],['bh','Black holes & quasars'],['events','Supernovae, pulsars & cosmic events'],['nebulae','Nebulae'],['clusters','Star clusters'],['regions','Arms & galaxy features'],['stars','Stars'],['hosts','Exoplanet host stars (catalogue)'],['planets','Planets & exoplanets'],['moons','Moons'],['spacecraft','Spacecraft'],['scale','Distance & scale rings'],['smallbodies','Asteroids, comets & dwarf planets'],['showers','Meteor showers on Earth’s orbit'],['sats','Satellites & space debris around Earth'],['meteorites','Meteorite landings on Earth'],['constellations','Constellations (lines and names)'],['deepsky','Deep-sky objects (Messier, NGC)']];
-const LF={};LBL_CATS.forEach(c=>LF[c[0]]=true);
+// layers a new visitor starts with switched off (busy or small); anyone's own choices, saved in this browser, still win
+const LF_OFF=['smallbodies','showers','sats','constellations'];
+const LF={};LBL_CATS.forEach(c=>LF[c[0]]=!LF_OFF.includes(c[0]));
 let declutter=true;try{const sv=JSON.parse(localStorage.getItem('cl-labels')||'null');if(sv)Object.assign(LF,sv);declutter=localStorage.getItem('cl-declutter')!=='0';}catch(e){}
 const saveLF=()=>{try{localStorage.setItem('cl-labels',JSON.stringify(LF));}catch(e){}};
 (()=>{const panel=$('#lblPanel'),btn=$('#bLabels');
