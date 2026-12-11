@@ -135,6 +135,18 @@ const TODAY={img:null,date:'',state:0,
     if(TODAY.img){go();return;}if(TODAY.state)return;TODAY.state=1;
     fetch('api/earth-today.jpg').then(r=>{if(!r.ok)throw new Error(r.status);TODAY.date=r.headers.get('X-Earth-Date')||'';return r.blob();})
       .then(bl=>{const im=new Image();im.onload=()=>{TODAY.img=im;go();if(selected&&selected.type==='body'&&selected.key==='earth')teleMore(selected);};im.src=URL.createObjectURL(bl);}).catch(()=>{TODAY.state=0;});}};
+/* Tropical cyclones blowing right now (GDACS, through /api/storms.json): their positions and strength go to Earth's cloud layer, which
+   draws each one in full (eye, eyewall, rain bands, cirrus) where it really is, and each gets a label. Size: the gale-force winds of a
+   tropical cyclone reach out roughly 300 km in a weak one to 600 km in the strongest. Refreshed every 30 minutes. */
+const STORMS={list:[],labels:[],t:0};
+function stormsLoad(){fetch('api/storms.json').then(r=>r.ok?r.json():null).then(j=>{const b=bodies.earth;if(!j||!b||!b.extras||!b.extras[0])return;
+  const u=b.extras[0].material.uniforms,L=(j.storms||[]).slice(0,6);STORMS.list=L;
+  L.forEach((s,i)=>{const I=clamp(((s.kmh||120)-60)/200,0,1);u.uStorm.value[i].set(s.lat*DEG,s.lon*DEG,(300+300*I)/6371,I);});u.uStormN.value=L.length;
+  STORMS.labels.forEach(o=>{o.parent&&o.parent.remove(o);if(o.__lbl){o.__lbl.el.remove();const k=labels.indexOf(o.__lbl);if(k>=0)labels.splice(k,1);}});STORMS.labels=[];
+  L.forEach(s=>{const la=s.lat*DEG,lo=s.lon*DEG,o=new THREE.Object3D();o.position.set(Math.cos(la)*Math.cos(lo),Math.sin(la),-Math.cos(la)*Math.sin(lo)).multiplyScalar(1.03);
+    b.extras[0].add(o);const nm=s.n.replace(/-\d+$/,'');o.__lbl=addLabel('Tropical cyclone '+nm.charAt(0)+nm.slice(1).toLowerCase()+(s.kmh?'<span class="mult">'+s.kmh+' km/h</span>':''),o,'storm',()=>active==='sol'&&(tier==='surface'||tier==='solar')&&selected&&selected.type==='body'&&selected.key==='earth','','planets');STORMS.labels.push(o);});
+  }).catch(()=>{});}
+setTimeout(stormsLoad,9000);setInterval(stormsLoad,30*60e3);
 REAL.state={};REAL.HI=new Set(['earth_day.jpg','earth_night.jpg','earth_aux.jpg','moon_color.jpg','jupiter.jpg','saturn.jpg','neptune.jpg']);
 REAL.big=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches&&renderer.capabilities.maxTextureSize>=8192;
 (()=>{const loader=new THREE.TextureLoader(),maxA=renderer.capabilities.getMaxAnisotropy();

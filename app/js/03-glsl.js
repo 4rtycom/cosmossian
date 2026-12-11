@@ -396,6 +396,10 @@ void main(){
 }`;
 const CLOUD_FRAG=FRAG_HEAD+EQUV+`
 uniform sampler2D uMapC;uniform float uReal;
+// tropical cyclones blowing now (12-solar-system.js, from GDACS): latitude, longitude (radians), radius of the storm (radians of arc),
+// strength 0..1. uStormN < 0: none listed, a few made-up storms wander instead (other worlds, or when the list cannot be had)
+uniform vec4 uStorm[6];uniform float uStormN;
+float nsqr(float x){return x*x;}
 uniform vec3 uSunObj,uCamObj;uniform float uOct,uTime,uSeed,uCover,uOpacity;
 #define OC(f) (po-log2(f)-0.6)
 void main(){
@@ -429,7 +433,7 @@ void main(){
    a=smoothstep(0.10,0.72,cr2)*min(uOpacity*1.25,1.);}
  // tropical cyclones: a handful of spiral storms that form, drift west, turn and fade; they spin the right way in each hemisphere
  float storm=0.;
- if(uOpacity>0.6){for(int i=0;i<6;i++){float fi=float(i);
+ if(uOpacity>0.6&&uStormN<0.){for(int i=0;i<6;i++){float fi=float(i);
    float h1=fract(sin(fi*12.9898+uSeed*3.1)*43758.5453),h2=fract(sin(fi*78.233+uSeed*1.7)*24634.6345);
    float hem=h2<0.5?1.:-1.;float life=0.5+0.5*sin(uTime*0.011+fi*2.4+h1*6.);float pw=smoothstep(0.35,0.8,life);if(pw<0.01)continue;
    float la=hem*(0.20+0.26*h1+0.10*life)+0.03*sin(uTime*0.03+fi*2.);float lo=fi*1.047+h2*3.-uTime*0.007;
@@ -440,7 +444,27 @@ void main(){
      float dens=smoothstep(1.6,0.35,r)*(0.25+0.75*arm)*(0.75+0.5*fr)+smoothstep(0.55,0.16,r)*0.75;
      dens*=smoothstep(0.055,0.13,r); // the clear eye
      storm=max(storm,dens*pw);}}
-   a=max(a,clamp(storm,0.,1.)*min(uOpacity*1.2,1.));}
+   if(uStormN<0.)a=max(a,clamp(storm,0.,1.)*min(uOpacity*1.2,1.));}
+ // real cyclones: drawn from what they look like from orbit. A ragged eye, a bright eyewall, the dense overcast round it with
+ // overshooting tops, three to five spiral rain bands winding in (anticlockwise in the north, clockwise in the south) and a thin veil of
+ // cirrus spreading out the other way at the top. Inside the storm this replaces the day-old satellite map, so it never shows twice.
+ float stB=0.;
+ for(int i=0;i<6;i++){if(float(i)>=uStormN)break;vec4 S=uStorm[i];
+   vec3 sc=vec3(cos(S.x)*cos(S.y),sin(S.x),-cos(S.x)*sin(S.y));float d=acos(clamp(dot(p,sc),-1.,1.));float r=d/S.z;if(r>1.7)continue;
+   float I=S.w,hem=S.x>0.?1.:-1.;vec3 e1=normalize(cross(vec3(0.,1.,0.),sc)),e2=cross(sc,e1);
+   float th=atan(dot(p,e2),dot(p,e1))*hem+uTime*0.015;
+   float n1=cl_fbm(p*220.+float(i)*7.,clamp(OC(220.),0.,6.)),n2=cl_fbm(p*60.+float(i)*3.,clamp(OC(60.),0.,5.));
+   float re=mix(0.09,0.05,I)*(1.+0.3*(n1-0.5)),rc=mix(0.3,0.42,I);
+   float eye=smoothstep(re*0.7,re*1.3,r);
+   float wall=exp(-nsqr((r-re*1.5)/(re*0.6)));
+   float cdo=smoothstep(rc*1.3,rc*0.5,r+0.18*(n2-0.5));
+   float sp=th-log(max(r,0.02))*2.+(n2-0.5)*1.4;float bands=0.5+0.5*sin(sp*3.+(n1-0.5)*2.5);
+   bands=smoothstep(0.38,0.8,bands*(0.75+0.5*smoothstep(rc*1.6,rc*0.8,r))+0.3*(n1-0.5))*smoothstep(1.5,0.5,r)*(0.6+0.4*I);
+   float th2=atan(dot(p,e2),dot(p,e1))*hem;float ci=0.5+0.5*sin((-th2-log(max(r,0.05))*1.2)*11.+n2*4.);
+   float cirrus=smoothstep(0.55,1.,ci)*smoothstep(1.7,1.0,r)*smoothstep(0.5,1.0,r)*0.3;
+   float dens=max(max(cdo*(0.85+0.3*(n1-0.5)),bands),cirrus);dens=max(dens*eye,wall*eye);
+   float wgt=smoothstep(1.6,1.05,r);a=mix(a,clamp(dens,0.,1.)*min(uOpacity*1.2,1.),wgt);
+   stB=max(stB,(cdo*eye*(n1-0.5)*0.5+wall*eye*0.12-(1.-eye)*0.25)*wgt);}
  float ndl=dot(p,L);
  float lit=smoothstep(-0.15,0.35,ndl);
  vec3 c=vec3(0.9,0.91,0.93)*(0.05+0.95*lit);
@@ -449,7 +473,7 @@ void main(){
    vec3 cf=fract(p*110.)-0.5;bolt=step(0.9975,hh)*smoothstep(0.5,0.9,max(a,storm))*(1.-lit)*smoothstep(0.75,0.1,length(cf));}
  float ns=cl_fbm((q+L*0.02)*4.0+w*1.6+uSeed,clamp(OC(4.),2.,6.));float sh=smoothstep(cover,cover+0.25,ns);
  if(uReal>0.5)sh=smoothstep(0.2,0.8,texture2D(uMapC,eqUV(normalize(p+L*0.02))).b)*0.8;
- c*=1.0-0.4*sh*lit;
+ c*=1.0-0.4*sh*lit;c*=1.+stB*lit; // storm tops catch the light, the eye is deep
  if(uSkyP.w<0.5)c=mix(c,c*vec3(1.0,0.68,0.48),smoothstep(0.3,0.0,ndl)*lit); // with the real atmosphere below, the sunlight through it already reddens the clouds: twice made them beige
  float cr=length(uCamObj);if(cr<1.0)c*=0.5+0.2*lit;
  a*=smoothstep(0.0002,0.0012,abs(cr-1.0));
@@ -545,7 +569,7 @@ function planetMaterial(s,sky,Rkm){
 }
 function cloudMaterial(seed,cover,op,sky,Rkm){
   return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,defines:{...SKY_DEF},transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{
-    ...eclU(),...skyU(sky,Rkm),uMapC:{value:null},uReal:{value:0},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uOct:{value:6},uTime:{value:0},uSeed:{value:seed},uCover:{value:cover},uOpacity:{value:op}}}));
+    ...eclU(),...skyU(sky,Rkm),uMapC:{value:null},uReal:{value:0},uSunObj:{value:new V3(1,0,0)},uCamObj:{value:new V3()},uOct:{value:6},uTime:{value:0},uSeed:{value:seed},uCover:{value:cover},uOpacity:{value:op},uStorm:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4())},uStormN:{value:-1}}}));
 }
 function atmoMaterial(color,H,strength,sky,Rkm){
   const shell=sky?(1+sky.top/Rkm)*1.002:1+H*4;
