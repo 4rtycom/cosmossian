@@ -71,6 +71,7 @@ async function route(request, env, ctx) {
     if (p === '/api/health') return m === 'GET' || m === 'HEAD' ? health(env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/gaia.bin') return m === 'GET' || m === 'HEAD' ? gaiaBin(env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/debris.json') return m === 'GET' || m === 'HEAD' ? debrisJSON(request, env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
+    if (p === '/api/storms.json') return m === 'GET' || m === 'HEAD' ? storms(ctx) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/earth-today.jpg') return m === 'GET' || m === 'HEAD' ? earthToday(env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/human') return m === 'GET' ? json({ human: await isHuman(request, env) }) : text('method not allowed', 405, { Allow: 'GET' });
     if (p === '/api/verify') return m === 'POST' ? verifyHuman(request, env, ip) : text('method not allowed', 405, { Allow: 'POST' });
@@ -127,6 +128,33 @@ async function earthToday(env) {
   if (!r || !r.value) return text('not available yet', 404);
   const md = r.metadata || {};
   return new Response(r.value, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Earth-Date': md.date || '', 'X-Earth-Layer': md.layer || '' } });
+}
+
+// tropical cyclones blowing right now, for Earth's clouds: the Global Disaster Alert and Coordination System (GDACS, European Commission
+// JRC and the UN) lists every tropical cyclone with its latest position and strongest wind. Kept for 30 minutes at the edge.
+async function storms(ctx) {
+  const cache = caches.default, key = new Request('https://cosmossian.com/api/storms.json?v=1');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const from = new Date(Date.now() - 12 * 864e5).toISOString().slice(0, 10);
+  let list = [];
+  try {
+    const r = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromdate=' + from + '&alertlevel=Green;Orange;Red', { headers: { Accept: 'application/json' }, cf: { cacheTtl: 900 } });
+    if (r.ok) {
+      const j = await r.json();
+      for (const f of j.features || []) {
+        const q = f.properties || {}, c = (f.geometry || {}).coordinates || [];
+        if (!q.iscurrent || q.iscurrent === 'false' || c.length < 2) continue;
+        const sv = q.severitydata || {};
+        const kmh = /km\/h/i.test(sv.severityunit || '') ? +sv.severity : NaN;
+        list.push({ n: String(q.eventname || q.name || 'Tropical cyclone').slice(0, 40), lon: +c[0], lat: +c[1], kmh: isFinite(kmh) ? Math.round(kmh) : null, to: q.todate || '', alert: q.alertlevel || '', url: (q.url || {}).report || '' });
+      }
+    }
+  } catch (e) {}
+  list = list.filter(s => isFinite(s.lat) && isFinite(s.lon) && Math.abs(s.lat) < 50).slice(0, 6);
+  const res = new Response(JSON.stringify({ source: 'GDACS (European Commission JRC, UN OCHA)', time: new Date().toISOString(), storms: list }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' } });
+  if (ctx) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
 }
 
 // satellites and debris: loaded by the page after the title screen (kept out of the page itself so the first visit is light).
