@@ -478,7 +478,7 @@ void main(){
  float cr=length(uCamObj);if(cr<1.0)c*=0.5+0.2*lit;
  a*=smoothstep(0.0002,0.0012,abs(cr-1.0));
  {vec3 ec=cl_sunC(p);float ecl=(ec.r+ec.g+ec.b)/3.;c*=ecl;
-  if(uSkyP.w>0.5){c*=mix(vec3(1.),sqrt(cl_sunAtGround(p,L))*1.06,lit); // cloud tops sit above most of the air and haze: only half the reddeningvec3 Dv=normalize(vObj-uCamObj);float bb=dot(uCamObj,Dv),cc=dot(uCamObj,uCamObj)-uSkyP.x*uSkyP.x;float t0=max(-bb-sqrt(max(bb*bb-cc,0.)),0.),t1=length(vObj-uCamObj);
+  if(uSkyP.w>0.5){vec3 sg=max(cl_sunAtGround(p,L),0.);sg=mix(vec3(dot(sg,vec3(0.333))),sg,0.35)*1.1;c*=mix(vec3(1.),sg,lit); /* cloud tops sit above most of the air and haze: keep the light's strength, little of its tint */vec3 Dv=normalize(vObj-uCamObj);float bb=dot(uCamObj,Dv),cc=dot(uCamObj,uCamObj)-uSkyP.x*uSkyP.x;float t0=max(-bb-sqrt(max(bb*bb-cc,0.)),0.),t1=length(vObj-uCamObj);
    vec3 tr;vec3 ins=cl_sky(uCamObj,Dv,t0,max(t1,t0),L,cl_h21(gl_FragCoord.xy),tr)*ecl;c=pow(pow(max(c,0.),vec3(2.2))*tr+ins,vec3(0.4545));}}
  c+=vec3(0.78,0.85,1.)*bolt*2.5;
  gl_FragColor=vec4(c,max(a*(0.2+0.8*lit),bolt*0.9));
