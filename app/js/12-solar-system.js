@@ -154,8 +154,16 @@ const TODAY={img:null,date:'',state:0,
           a[i+2]=Math.round(255*(today*w*(1-ice))+a[i+2]*(1-w*(1-ice)));}}
       g.putImageData(A,0,0);const t=new THREE.CanvasTexture(c);['wrapS','wrapT','anisotropy','minFilter','magFilter','encoding'].forEach(p=>t[p]=aux[p]);t.__real=true;
       b.mesh.material.uniforms.uMapC.value=t;if(b.extras[0])b.extras[0].material.uniforms.uMapC.value=t;aux.dispose();}catch(e){console.warn('today\u2019s clouds not applied',e);}};
-    if(TODAY.img){go();return;}if(TODAY.state)return;TODAY.state=1;
-    fetch('api/earth-today.jpg').then(r=>{if(!r.ok)throw new Error(r.status);TODAY.date=r.headers.get('X-Earth-Date')||'';return r.blob();})
+    // first choice: the live, seamless cloud map (geostationary satellites, every 3 hours): its grey value is the cloud itself
+    const live=()=>{try{const W=Math.min(TODAY.live.width,renderer.capabilities.maxTextureSize,innerWidth*devicePixelRatio>1600?4096:2048),H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;
+      const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(TODAY.live,0,0,W,H);const T=g.getImageData(0,0,W,H).data;g.drawImage(aux.image,0,0,W,H);const A=g.getImageData(0,0,W,H),a=A.data; // sharper than the static map where the screen can show it
+      for(let i=0;i<a.length;i+=4)a[i+2]=Math.round(255*Math.min(1,Math.max(0,(T[i]/255-0.08)/0.8)));
+      g.putImageData(A,0,0);const t=new THREE.CanvasTexture(c);['wrapS','wrapT','anisotropy','minFilter','magFilter','encoding'].forEach(p=>t[p]=aux[p]);t.__real=true;
+      b.mesh.material.uniforms.uMapC.value=t;if(b.extras[0])b.extras[0].material.uniforms.uMapC.value=t;aux.dispose();}catch(e){console.warn('live clouds not applied',e);}};
+    if(TODAY.live){live();return;}if(TODAY.img){go();return;}if(TODAY.state)return;TODAY.state=1;
+    fetch('api/earth-clouds.jpg').then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
+      .then(bl=>{const im=new Image();im.onload=()=>{TODAY.live=im;TODAY.date='live';live();if(selected&&selected.type==='body'&&selected.key==='earth')teleMore(selected);};im.onerror=()=>nasa();im.src=URL.createObjectURL(bl);}).catch(()=>nasa());
+    const nasa=()=>fetch('api/earth-today.jpg').then(r=>{if(!r.ok)throw new Error(r.status);TODAY.date=r.headers.get('X-Earth-Date')||'';return r.blob();})
       .then(bl=>{const im=new Image();im.onload=()=>{TODAY.img=im;go();if(selected&&selected.type==='body'&&selected.key==='earth')teleMore(selected);};im.src=URL.createObjectURL(bl);}).catch(()=>{TODAY.state=0;});}};
 /* Tropical cyclones blowing right now (GDACS, through /api/storms.json): their positions and strength go to Earth's cloud layer, which
    draws each one in full (eye, eyewall, rain bands, cirrus) where it really is, and each gets a label. Size: the gale-force winds of a

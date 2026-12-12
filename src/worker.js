@@ -72,6 +72,7 @@ async function route(request, env, ctx) {
     if (p === '/api/gaia.bin') return m === 'GET' || m === 'HEAD' ? gaiaBin(env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/debris.json') return m === 'GET' || m === 'HEAD' ? debrisJSON(request, env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/storms.json') return m === 'GET' || m === 'HEAD' ? storms(ctx) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
+    if (p === '/api/earth-clouds.jpg') return m === 'GET' || m === 'HEAD' ? earthClouds(ctx) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/earth-today.jpg') return m === 'GET' || m === 'HEAD' ? earthToday(env) : text('method not allowed', 405, { Allow: 'GET, HEAD' });
     if (p === '/api/human') return m === 'GET' ? json({ human: await isHuman(request, env) }) : text('method not allowed', 405, { Allow: 'GET' });
     if (p === '/api/verify') return m === 'POST' ? verifyHuman(request, env, ip) : text('method not allowed', 405, { Allow: 'POST' });
@@ -311,6 +312,21 @@ async function refreshSats(env) {
     await env.LIVE.put('block:iss', JSON.stringify(Object.assign(Object.fromEntries(keep.map(k => [k, iss[k]])), { src: 'CelesTrak' })));
   }
   return { block: 'debris', n, src: 'CelesTrak', text: JSON.stringify({ t0, n, counts, b64: btoa(bin) }) };
+}
+
+// live clouds for the whole Earth without seams: geostationary infrared images stitched every three hours (Matt Eason's
+// live-cloud-maps, CC0; contains modified EUMETSAT data). Cached here for an hour; the page falls back to NASA's daily view if this fails.
+async function earthClouds(ctx) {
+  const key = new Request('https://cosmossian.com/api/earth-clouds.jpg?v=1');
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  const r = await fetch('https://clouds.matteason.co.uk/images/4096x2048/clouds.jpg', { headers: { 'User-Agent': UA } });
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('image')) return new Response('no live clouds', { status: 502 });
+  const buf = await r.arrayBuffer();
+  if (buf.byteLength < 100000) return new Response('no live clouds', { status: 502 });
+  const out = new Response(buf, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Clouds-Time': r.headers.get('last-modified') || '' } });
+  ctx.waitUntil(caches.default.put(key, out.clone()));
+  return out;
 }
 
 // yesterday's view of the whole Earth from NASA GIBS (VIIRS true colour, one global day composite), kept in KV as a JPEG.
