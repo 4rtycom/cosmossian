@@ -129,13 +129,24 @@ const TODAY={img:null,date:'',state:0,
       // the satellite passes leave diamond-shaped gaps near the equator; filling them hard with the static map gave clouds with
       // straight, blocky edges. So today's clouds are measured, spread softly into the gaps, and only blended into the static map where
       // nothing was seen for a long way round
-      const N=W*H,TV=new Float32Array(N),V=new Float32Array(N);
-      for(let j=0,i=0;j<N;j++,i+=4){const r=T[i],gg=T[i+1],bb=T[i+2],mx=Math.max(r,gg,bb);if(mx<10)continue;
-        const sat=(mx-Math.min(r,gg,bb))/mx;TV[j]=Math.min(1,Math.max(0,(mx/255-0.30)/0.42))*Math.min(1,Math.max(0,1-(sat-0.10)/0.22));V[j]=1;}
+      const N=W*H,TV=new Float32Array(N),V=new Float32Array(N),Y=new Float32Array(N);
       const blur=(F,R)=>{const tmp=new Float32Array(N);for(let y=0;y<H;y++){const o=y*W;let acc=0;for(let k=-R;k<=R;k++)acc+=F[o+((k+W)%W)];
           for(let x=0;x<W;x++){tmp[o+x]=acc/(2*R+1);acc+=F[o+(x+R+1)%W]-F[o+(x-R+W)%W];}}
         for(let x=0;x<W;x++){let acc=0;for(let k=-R;k<=R;k++)acc+=tmp[Math.min(H-1,Math.max(0,k))*W+x];
           for(let y=0;y<H;y++){F[y*W+x]=acc/(2*R+1);acc+=tmp[Math.min(H-1,y+R+1)*W+x]-tmp[Math.max(0,y-R)*W+x];}}};
+      for(let j=0,i=0;j<N;j++,i+=4){const mx=Math.max(T[i],T[i+1],T[i+2]);if(mx>=10){V[j]=1;Y[j]=mx/255;}}
+      // sunglint: where a satellite looks at the Sun's reflection the sea turns a smooth, pale grey, in broad strips with straight
+      // edges along each pass. Clouds are bright or full of texture, glint is neither, so dim smooth grey is not taken as cloud
+      // texture is measured only over pixels the satellite saw (so the edges of its gaps do not count), and a thin line of it,
+      // like the straight edge of a glint strip, is dropped: real cloud texture covers a patch, not a line
+      const r3=Math.max(1,Math.round(W/700)),M=Y.slice(),Q=new Float32Array(N),VB0=V.slice();for(let j=0;j<N;j++)Q[j]=Y[j]*Y[j];blur(M,r3);blur(Q,r3);blur(VB0,r3);
+      const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+      const TX=new Float32Array(N);for(let j=0;j<N;j++){const v=VB0[j];if(!V[j]||v<0.05)continue;const m=M[j]/v;TX[j]=ss(0.025,0.07,Math.sqrt(Math.max(0,Q[j]/v-m*m)));}
+      blur(TX,r3*2);
+      for(let j=0,i=0;j<N;j++,i+=4){if(!V[j])continue;const r=T[i],gg=T[i+1],bb=T[i+2],mx=Math.max(r,gg,bb);
+        const sat=(mx-Math.min(r,gg,bb))/mx,y=Y[j];
+        const cl=Math.min(1,Math.max(0,(y-0.30)/0.42))*Math.min(1,Math.max(0,1-(sat-0.10)/0.22));
+        TV[j]=cl*Math.max(ss(0.55,0.75,y),ss(0.35,0.65,TX[j]));}
       const R=Math.max(2,Math.round(W/120)),TB=TV.slice(),VB=V.slice();for(let k=0;k<3;k++){blur(TB,R);blur(VB,R);}
       for(let y=0;y<H;y++){const lat=Math.abs(90-180*(y+0.5)/H),ice=Math.min(1,Math.max(0,(lat-58)/12))*0.65; // snow and ice look like cloud: trust the static map more toward the poles
         for(let x=0,j=y*W,i=j*4;x<W;x++,j++,i+=4){const vb=VB[j];if(vb<0.01)continue;
