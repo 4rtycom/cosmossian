@@ -185,7 +185,7 @@ REAL.big=matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').m
     }).catch(()=>{E.state=3;});}; // without it the photo is shown flat-lit, as before
   const apply=(k,W,tx)=>{const b=bodies[k];if(!b)return;const u=b.mesh.material.uniforms;if(W.tint)u.uTint.value.set(...W.tint);if(W.gap)u.uGap.value.set(...W.gap);
       const old=[u.uMapA.value,u.uMapB.value,u.uMapC.value];
-      u.uMapA.value=tx[0];if(tx[1])u.uMapB.value=tx[1];if(tx[2])u.uMapC.value=tx[2];u.uReal.value=W.m;
+      u.uMapA.value=tx[0];{const im=tx[0].image;if(im&&im.width&&u.uTexA)u.uTexA.value.set(1/im.width,1/im.height);}if(tx[1])u.uMapB.value=tx[1];if(tx[2])u.uMapC.value=tx[2];u.uReal.value=W.m;
       if(k==='earth'){b.extras.forEach((cm,i)=>{if(i===0){cm.material.uniforms.uMapC.value=tx[2];cm.material.uniforms.uReal.value=1;}else cm.visible=false;});}
       // a sharper set replaces a softer one: free the old photos (generated surfaces are not THREE.Texture photos from this loader)
       if(REAL.state[k]===4||REAL.state[k]===6)old.forEach(t=>{if(t&&t.isTexture&&!tx.includes(t)&&t.__real)t.dispose();});
