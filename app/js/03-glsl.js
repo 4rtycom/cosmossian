@@ -87,19 +87,26 @@ uniform float uOct,uTime,uSeed,uBump,uAtm,uCC,uCSh;
 // spans (radians) and whether it is there; uElvK is 1 / the body's radius in km, and the size of one sample in the patch
 uniform sampler2D uElv;uniform vec4 uElvRect;uniform vec2 uElvK;
 // colour photographs near the camera, the same way (Earth: NASA Blue Marble at 500 m); uColRect as uElvRect
-uniform sampler2D uCol;uniform vec4 uColRect;
+uniform sampler2D uCol;uniform vec4 uColRect;uniform vec2 uTexA;
 // a colour tile blended into the globe without a seam: its fine detail is kept, but its overall colour and brightness are taken from
 // the globe's own map underneath (the two come from different missions and processing, so a tile laid on as it is shows as a patch).
 // tile / (tile blurred over ~1/12 of the patch) is the detail; times the globe's colour there
-vec3 colTile(vec2 qc,vec3 base){vec3 t=texture2D(uCol,qc).rgb;vec3 b=vec3(0.);
- for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)b+=texture2D(uCol,clamp(qc+vec2(float(i),float(j))*0.045,0.,1.)).rgb;b/=9.;
- return clamp(t*(base+0.015)/(b+0.015),0.,1.2);}
+
 // how much of a patch to use: full in the middle, fading out over the whole outer ring of tiles, so no edge shows
 float patchW(vec2 q){vec2 e=min(q,1.-q);return smoothstep(0.02,0.3,min(e.x,e.y));}
 vec4 cl_cub(float v){vec4 n=vec4(1.,2.,3.,4.)-v;vec4 s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
 float cl_elv(vec2 uv){float ts=uElvK.y;uv=uv/ts-0.5;vec2 f=fract(uv);uv-=f;vec4 xc=cl_cub(f.x),yc=cl_cub(f.y);vec4 c=uv.xxyy+vec2(-0.5,1.5).xyxy;
  vec4 s=vec4(xc.xz+xc.yw,yc.xz+yc.yw);vec4 o=(c+vec4(xc.yw,yc.yw)/s)*ts;float sx=s.x/(s.x+s.y),sy=s.z/(s.z+s.w); // a smooth curve through the samples, from four blended lookups
  return mix(mix(texture2D(uElv,o.yw).r,texture2D(uElv,o.xw).r,sx),mix(texture2D(uElv,o.yz).r,texture2D(uElv,o.xz).r,sx),sy);}
+// a photograph seen closer than its own pixels: plain lookups blend linearly between pixels and show them as soft squares. Up close it
+// is read through a smooth curve instead (B-spline, four blended lookups), and only there, as it costs four lookups instead of one
+vec3 texSm(sampler2D s,vec2 uv,vec2 ts){vec3 lin=texture2D(s,uv).rgb;float tp=max(length(dFdx(uv)/ts),length(dFdy(uv)/ts));float w=smoothstep(1.2,0.6,tp);if(w<0.01)return lin;
+ vec2 g=uv/ts-0.5;vec2 f=fract(g);g-=f;vec4 xc=cl_cub(f.x),yc=cl_cub(f.y);vec4 c=g.xxyy+vec2(-0.5,1.5).xyxy;
+ vec4 sm=vec4(xc.xz+xc.yw,yc.xz+yc.yw);vec4 o=(c+vec4(xc.yw,yc.yw)/sm)*ts.xxyy;float sx=sm.x/(sm.x+sm.y),sy=sm.z/(sm.z+sm.w);
+ vec3 cu=mix(mix(texture2D(s,o.yw,-8.).rgb,texture2D(s,o.xw,-8.).rgb,sx),mix(texture2D(s,o.yz,-8.).rgb,texture2D(s,o.xz,-8.).rgb,sx),sy);return mix(lin,cu,w);}
+vec3 colTile(vec2 qc,vec3 base){vec3 t=texSm(uCol,qc,vec2(1./1080.));vec3 b=vec3(0.);
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)b+=texture2D(uCol,clamp(qc+vec2(float(i),float(j))*0.045,0.,1.)).rgb;b/=9.;
+ return clamp(t*(base+0.015)/(b+0.015),0.,1.2);}
 vec3 perturb(vec3 pos,vec3 n,float h){vec3 sx=dFdx(pos),sy=dFdy(pos);vec3 r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec2 dh=vec2(dFdx(h),dFdy(h));vec3 g=sign(det)*(dh.x*r1+dh.y*r2);return normalize(abs(det)*n-g);}
 float craterField(vec3 p,float levels,float start){
  float h=0.;float f=3.0;float amp=1.0;
@@ -159,7 +166,7 @@ void main(){
  {
   float hiE=smoothstep(7.,11.,po),hiE2=smoothstep(10.,14.,po);
   if(uReal>0.5){
-   vec2 uv=eqUV(p);vec3 day=texture2D(uMapA,uv).rgb;vec3 aux=texture2D(uMapC,uv).rgb;
+   vec2 uv=eqUV(p);vec3 day=texSm(uMapA,uv,uTexA);vec3 aux=texture2D(uMapC,uv).rgb;
    // close up: NASA's Blue Marble at 500 m and NOAA's relief (ETOPO 2022), in tiles around the camera (14b-terrain.js)
    float eW=0.,eh=0.;
    if(uColRect.w>0.5){vec2 qc=vec2(mod(atan(-p.z,p.x)-uColRect.x,6.2831853),uColRect.y-asin(clamp(p.y,-1.,1.)))/uColRect.z;
@@ -262,7 +269,7 @@ void main(){
   float valid=0.;
   col=mix(uColA,uColC,smoothstep(0.35,0.7,base));
   col=mix(col,uColB,maria);
-  if(uReal>1.5){vec2 uv=eqUV(p);vec3 alb=texture2D(uMapA,uv).rgb;
+  if(uReal>1.5){vec2 uv=eqUV(p);vec3 alb=texSm(uMapA,uv,uTexA);
     // close up: a sharper photograph in tiles around the camera (Mars: Viking colour mosaic, 232 m; 14b-terrain.js)
     if(uColRect.w>0.5){vec2 qc=vec2(mod(atan(-p.z,p.x)-uColRect.x,6.2831853),uColRect.y-asin(clamp(p.y,-1.,1.)))/uColRect.z;
      if(qc.x>0.&&qc.x<1.&&qc.y>0.&&qc.y<1.){alb=mix(alb,colTile(qc,alb),patchW(qc));}}
@@ -565,7 +572,7 @@ function planetMaterial(s,sky,Rkm){
     uColA:{value:C3(s.A||[.5,.5,.5])},uColB:{value:C3(s.B||[.3,.3,.3])},uColC:{value:C3(s.C||[.7,.7,.7])},uColD:{value:C3(s.D||[.2,.2,.2])},
     uRim:{value:C3(s.rim||[0,0,0])},uStormCol:{value:C3(s.stormCol||[0,0,0])},
     uP1:{value:new THREE.Vector4(...(s.P1||[0,0,0,0]))},uP2:{value:new THREE.Vector4(...(s.P2||[0,0,0,0]))},uStorm:{value:new THREE.Vector4(...(s.storm||[0,0,0,0]))},
-    uMapA:{value:null},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uElvB:{value:0},uElv:{value:null},uElvRect:{value:new THREE.Vector4(0,0,1,0)},uCol:{value:null},uColRect:{value:new THREE.Vector4(0,0,1,0)},uElvK:{value:new THREE.Vector2(1/Math.max(Rkm||1,1),1/1080)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
+    uMapA:{value:null},uTexA:{value:new THREE.Vector2(1/2048,1/1024)},uMapB:{value:null},uMapC:{value:null},uReal:{value:0},uTint:{value:new V3(1,1,1)},uGap:{value:new THREE.Vector2(0,0)},uElvB:{value:0},uElv:{value:null},uElvRect:{value:new THREE.Vector4(0,0,1,0)},uCol:{value:null},uColRect:{value:new THREE.Vector4(0,0,1,0)},uElvK:{value:new THREE.Vector2(1/Math.max(Rkm||1,1),1/1080)},uOct:{value:6},uTime:{value:0},uSeed:{value:s.seed||0},uBump:{value:s.bump||0.015},uAtm:{value:s.atm||0},uCC:{value:s.cc||0.6},uCSh:{value:s.csh||0}}}));
 }
 function cloudMaterial(seed,cover,op,sky,Rkm){
   return extOpts(new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:CLOUD_FRAG,defines:{...SKY_DEF},transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{
