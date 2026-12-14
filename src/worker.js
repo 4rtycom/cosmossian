@@ -99,7 +99,7 @@ async function route(request, env, ctx) {
 // Sky photographs for the deep zoom: /hips/<survey>/Norder<k>/Dir<d>/Npix<n>.jpg, HiPS tiles of the Pan-STARRS1 and 2MASS colour
 // surveys from CDS Strasbourg (ODbL 1.0; "clonableOnce": they may be mirrored). The first request for a tile fetches it from CDS and
 // keeps a copy in R2 under hips/, so CDS serves each tile to us at most once and nobody waits on Strasbourg twice.
-const HIPS = { ps1: 'https://alasky.cds.unistra.fr/Pan-STARRS/DR1/color-i-r-g', '2mass': 'https://alasky.cds.unistra.fr/2MASS/Color' };
+const HIPS = { ps1: '/Pan-STARRS/DR1/color-i-r-g', '2mass': '/2MASS/Color' };
 async function hips(request, env, ctx, p) {
   const m = /^\/hips\/(ps1|2mass)\/Norder(\d{1,2})\/Dir(\d{1,9})\/Npix(\d{1,10})\.jpg$/.exec(p);
   if (!m || +m[2] > 11 || +m[3] !== Math.floor(+m[4] / 10000) * 10000) return text('not found', 404);
@@ -108,7 +108,15 @@ async function hips(request, env, ctx, p) {
   if (env.TILES) { const obj = await env.TILES.get(key); if (obj) return secure(new Response(request.method === 'HEAD' ? null : obj.body, { headers: { ...head, ETag: obj.httpEtag } })); }
   // CDS turns away anonymous requests: say who is asking. Only real answers are kept; a refusal or an outage is never cached, so the
   // photographs come back as soon as CDS answers again
-  const r = await fetch(`${HIPS[m[1]]}/Norder${m[2]}/Dir${m[3]}/Npix${m[4]}.jpg`, { headers: { 'User-Agent': UA, 'Accept': 'image/jpeg' }, cf: { cacheTtlByStatus: { '200-299': 86400, '404': 3600, '400-599': 0 } } });
+  // Cloudflare cannot always complete the secure handshake with alasky (error 525): then the same public tile is asked over plain
+  // HTTP, and then from CDS's second server
+  const path = `${HIPS[m[1]]}/Norder${m[2]}/Dir${m[3]}/Npix${m[4]}.jpg`;
+  const opt = { headers: { 'User-Agent': UA, 'Accept': 'image/jpeg' }, cf: { cacheTtlByStatus: { '200-299': 86400, '404': 3600, '400-599': 0 } } };
+  let r;
+  for (const base of ['https://alasky.cds.unistra.fr', 'http://alasky.cds.unistra.fr', 'https://alaskybis.cds.unistra.fr']) {
+    try { r = await fetch(base + path, opt); } catch (e) { r = new Response(null, { status: 599 }); }
+    if (r.ok || r.status === 404) break;
+  }
   if (r.status === 404) return text('not found', 404, { 'Cache-Control': 'public, max-age=3600' }); // outside the survey's sky: the explorer falls back to the other one
   if (!r.ok) return text('sky survey unavailable', 503, { 'Cache-Control': 'no-store', 'X-Upstream': String(r.status) });
   const buf = await r.arrayBuffer();
