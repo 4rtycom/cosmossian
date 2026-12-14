@@ -106,8 +106,11 @@ async function hips(request, env, ctx, p) {
   const key = 'hips/' + m[1] + '/' + m[2] + '/' + m[4] + '.jpg';
   const head = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' };
   if (env.TILES) { const obj = await env.TILES.get(key); if (obj) return secure(new Response(request.method === 'HEAD' ? null : obj.body, { headers: { ...head, ETag: obj.httpEtag } })); }
-  const r = await fetch(`${HIPS[m[1]]}/Norder${m[2]}/Dir${m[3]}/Npix${m[4]}.jpg`, { cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (!r.ok) return text('not found', 404, { 'Cache-Control': 'public, max-age=86400' }); // outside the survey's sky: the explorer falls back to the other one
+  // CDS turns away anonymous requests: say who is asking. Only real answers are kept; a refusal or an outage is never cached, so the
+  // photographs come back as soon as CDS answers again
+  const r = await fetch(`${HIPS[m[1]]}/Norder${m[2]}/Dir${m[3]}/Npix${m[4]}.jpg`, { headers: { 'User-Agent': UA, 'Accept': 'image/jpeg' }, cf: { cacheTtlByStatus: { '200-299': 86400, '404': 3600, '400-599': 0 } } });
+  if (r.status === 404) return text('not found', 404, { 'Cache-Control': 'public, max-age=3600' }); // outside the survey's sky: the explorer falls back to the other one
+  if (!r.ok) return text('sky survey unavailable', 503, { 'Cache-Control': 'no-store', 'X-Upstream': String(r.status) });
   const buf = await r.arrayBuffer();
   if (env.TILES && ctx && buf.byteLength > 1000) ctx.waitUntil(env.TILES.put(key, buf, { httpMetadata: { contentType: 'image/jpeg', cacheControl: head['Cache-Control'] } }));
   return secure(new Response(request.method === 'HEAD' ? null : buf, { headers: head }));

@@ -54,7 +54,7 @@ vec3 c=texture2D(tM,vUv).rgb;c=max(c-0.02,0.)*1.06;float a=uMask>.5?smoothstep(u
 function skzLoad(s,k,n){const key=s+'/'+k+'/'+n;if(SKZ.tiles.has(key)||SKZ.dead.has(key))return;
   const t={key,s,k,n,state:1,mesh:null,used:performance.now()};SKZ.tiles.set(key,t);SKZ.q.push(t);skzPump();}
 function skzPump(){while(SKZ.busy<6&&SKZ.q.length){const t=SKZ.q.shift();if(!SKZ.tiles.has(t.key))continue;SKZ.busy++;
-  new THREE.TextureLoader().load('/hips/'+t.s+'/Norder'+t.k+'/Dir'+Math.floor(t.n/10000)*10000+'/Npix'+t.n+'.jpg',tex=>{SKZ.busy--;
+  new THREE.TextureLoader().load('/hips/'+t.s+'/Norder'+t.k+'/Dir'+Math.floor(t.n/10000)*10000+'/Npix'+t.n+'.jpg?v=2',tex=>{SKZ.busy--;
       tex.flipY=false;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
       if(SKZ.tiles.get(t.key)!==t){tex.dispose();skzPump();return;}
       const[x,y,f]=HPX.nest2xyf(t.k,t.n);t.mesh=skzMesh(t.k,x,y,f,tex,SKZ.masked.has(t.key));if(t.s==='2mass')t.mesh.renderOrder+=1;t.mesh.visible=false;SKZ.group.add(t.mesh);t.state=2;skzPump();},undefined,
